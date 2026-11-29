@@ -1302,9 +1302,10 @@ function onGeoErr(err){
 }
 function onPos(p){
   const c=p.coords, lat=c.latitude, lng=c.longitude, acc=c.accuracy||99, now=p.timestamp||Date.now();
+  if(lastFix&&!demo&&now<lastFix.t) return; // an older fix arriving late (watch + keep-alive)
   if(!demo){ if(acc<=10) setGps('good','GPS ดีมาก (±'+Math.round(acc)+' ม.)'); else if(acc<=25) setGps('mid','GPS พอใช้ (±'+Math.round(acc)+' ม.)');
     else setGps('bad','สัญญาณ GPS อ่อน (±'+Math.round(acc)+' ม.)'); } else setGps('good','โหมดจำลอง');
-  const prev=lastFix; lastFix={lat,lng,acc,t:now};
+  const prev=lastFix; lastFix={lat,lng,acc,t:now,rx:Date.now()};
   if(!demo&&(!onPos.saved||now-onPos.saved>120e3)){ onPos.saved=now; try{ localStorage.setItem('pk_lastpos',JSON.stringify({lat,lng,t:now})); }catch(e){} }
   updHeading(c,lat,lng,acc,now);
   setPos(MAIN,lat,lng,acc,!rideMode&&follow&&rec&&rec.state==='rec');
@@ -4071,7 +4072,7 @@ function openRideTheme(){ const cur=rideTheme(), s=rideSlots();
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.11.29.1', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.11.29.2', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -4299,10 +4300,16 @@ function hudSlope(){ const f=R.follow;
   if(!rec||rec.altS==null) return null; const buf=HUD.slBuf, last=buf[buf.length-1];
   if(!last||rec.dist-last.d>=10) buf.push({d:rec.dist,e:rec.altS}); while(buf.length>2&&rec.dist-buf[1].d>=80) buf.shift();
   const f0=buf[0]; if(buf.length<2||rec.dist-f0.d<40) return {g:null,e:rec.altS}; return {g:(rec.altS-f0.e)/(rec.dist-f0.d),e:rec.altS}; }
-function hudLoop(ts){ if(!HUD.on) return; HUD.raf=requestAnimationFrame(hudLoop); if(ts-HUD.lastDraw<30) return; HUD.lastDraw=ts; try{ hudDraw(); }catch(e){} }
+function hudLoop(ts){ if(!HUD.on) return; HUD.raf=requestAnimationFrame(hudLoop);
+  // full 30 fps only while recording; the live preview runs lighter so the phone keeps delivering GPS updates on time
+  if(ts-HUD.lastDraw<(HUD.rec?30:55)) return; HUD.lastDraw=ts; try{ hudDraw(); }catch(e){} try{ hudGeoKeep(); }catch(e){} }
+// keep GPS speed live under the camera: some phones slow or stop location updates while the camera runs
+function hudGeoKeep(){ if(demo||!navigator.geolocation) return; const now=Date.now(), age=lastFix?now-(lastFix.rx||lastFix.t):1e9;
+  if(age>4000&&now-(HUD.geoPoke||0)>4000){ HUD.geoPoke=now; navigator.geolocation.getCurrentPosition(onPos,()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:8000}); }
+  if(age>15000&&now-(HUD.geoRestart||0)>30000){ HUD.geoRestart=now; stopGeo(); startGeo(); } }
 // why the speedometer has no reliable number right now (null = speed is live)
 function hudSpdNote(now){ if(wheelOn()) return now-SL.wTs<3000?null:'รอเซนเซอร์ล้อ'; if(demo) return null;
-  if(!lastFix||now-lastFix.t>8000) return 'รอสัญญาณ GPS'; if(lastFix.acc>35) return 'GPS อ่อน ±'+Math.round(lastFix.acc)+' ม.'; return null; }
+  if(!lastFix||now-(lastFix.rx||lastFix.t)>12000) return 'รอสัญญาณ GPS'; if(lastFix.acc>35) return 'GPS อ่อน ±'+Math.round(lastFix.acc)+' ม.'; return null; }
 function hudDraw(){
   const cv=HUD.cv, c=HUD.ctx, W=cv.width, H=cv.height, s=Math.min(W,H)/400, now=Date.now(), sv=sensorNow()||{}, ff=getComputedStyle(document.body).fontFamily||'sans-serif';
   // background
