@@ -886,6 +886,12 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   .th-big .th-prev b{font-size:30px} .th-big .th-prev em{display:none}
   .th-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} .th-slots label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
   .th-slots select{font-size:13px;padding:6px 4px}
+  /* needle speedometer theme */
+  .rmain .rgauge{display:flex;justify-content:center;align-self:center}
+  .rgauge canvas{width:min(46vw,190px);aspect-ratio:1;display:block}
+  #rideUI.th-gauge .rmain{grid-template-columns:1fr auto 1fr;align-items:center}
+  .th-gauge .th-prev{background:#0f1514}
+  .th-gc{width:64px;height:64px}
 </style>
 </head>
 <body>
@@ -4030,13 +4036,14 @@ function woPlay(B){ const steps=[]; B.list.forEach(x=>{ const E=EX[x.k]; for(let
   show(); }
 
 /* ---------- in-ride screen themes ---------- */
-const RTHEMES=[['classic','มาตรฐาน','พื้นขาว อ่านง่ายกลางแดด'],['dark','กลางคืน','พื้นเข้ม ไม่แสบตา ประหยัดแบต (จอ OLED)'],['hr','โซนหัวใจ','แถบโซนชีพจรสีใหญ่ ต้องต่อสายคาดอก'],['big','ตัวเลขใหญ่','3 ค่าหลักขนาดใหญ่ ซ่อนค่ารอง']];
+const RTHEMES=[['classic','มาตรฐาน','พื้นขาว อ่านง่ายกลางแดด'],['dark','กลางคืน','พื้นเข้ม ไม่แสบตา ประหยัดแบต (จอ OLED)'],['hr','โซนหัวใจ','แถบโซนชีพจรสีใหญ่ ต้องต่อสายคาดอก'],['big','ตัวเลขใหญ่','3 ค่าหลักขนาดใหญ่ ซ่อนค่ารอง'],['gauge','มาตรวัดเข็ม','หน้าปัดเข็มแบบไมล์รถ ช่องกลางเป็นความเร็ว']];
 const RK={spd:'ความเร็ว (กม./ชม.)',hr:'ชีพจร (bpm)',cad:'รอบขา (rpm)',pwr:'กำลัง (W)',dist:'ระยะทาง (กม.)',time:'เวลาปั่น',avg:'เฉลี่ย (กม./ชม.)',gain:'ไต่ระดับ (ม.)',zone:'โซนหัวใจ',clock:'เวลาตอนนี้',left:'เหลือถึงปลายทาง (กม.)'};
 function rideSlots(){ const s=settings.rideSlots; return Array.isArray(s)&&s.length===3&&s.every(k=>RK[k])?s:['hr','spd','cad']; }
 function rideTheme(){ const t=settings.rideTheme; return RTHEMES.some(x=>x[0]===t)?t:'classic'; }
-function rideThemeApply(){ const ui=$('#rideUI'); if(!ui) return; RTHEMES.forEach(x=>ui.classList.toggle('th-'+x[0],rideTheme()===x[0]));
+function rideThemeApply(){ const ui=$('#rideUI'); if(!ui) return; const t=rideTheme(); RTHEMES.forEach(x=>ui.classList.toggle('th-'+x[0],t===x[0])); if(t==='gauge') ui.classList.add('th-dark');
   const m=ui.querySelector('.rmain'); if(!m) return; const s=rideSlots();
-  m.innerHTML=s.map((k,i)=>'<div'+(i===1?' class="rbig"':'')+'><b class="rnum" data-rk="'+k+'">--</b><span>'+RK[k]+'</span></div>').join(''); }
+  m.innerHTML=s.map((k,i)=>i===1&&t==='gauge'?'<div class="rgauge"><canvas id="ruGauge" role="img" aria-label="มาตรวัดความเร็ว"></canvas></div>':'<div'+(i===1?' class="rbig"':'')+'><b class="rnum" data-rk="'+k+'">--</b><span>'+RK[k]+'</span></div>').join('');
+  if(t==='gauge'){ RG.st={}; rideGaugeStart(); } if(rideMode) setRideH(); }
 function rideSlotVal(k,sv,r,now){ switch(k){
   case 'spd': return sSpd.toFixed(1); case 'hr': return sv.hr!=null?Math.round(sv.hr):'--'; case 'cad': return sv.cad!=null?Math.round(sv.cad):'--'; case 'pwr': return sv.pwr!=null?Math.round(sv.pwr):'--';
   case 'dist': return (r.dist/1000).toFixed(2); case 'time': return fmtClock(r.moving); case 'avg': return avgKmh(r.dist,r.moving).toFixed(1); case 'gain': return Math.round(r.gain);
@@ -4060,19 +4067,94 @@ function rideSlotsFill(sv,r,now){ $$('#rideUI [data-rk]').forEach(el=>{ const v=
 function openRideTheme(){ const cur=rideTheme(), s=rideSlots();
   const opts=k=>Object.keys(RK).map(x=>'<option value="'+x+'"'+(x===k?' selected':'')+'>'+RK[x]+'</option>').join('');
   openModal('<h3>📱 หน้าจอระหว่างปั่น</h3><div class="sub">เลือกธีมและค่าที่อยากเห็นใหญ่ที่สุด</div>'+
-    '<div class="th-grid">'+RTHEMES.map(t=>'<button class="th-card th-'+t[0]+(t[0]===cur?' on':'')+'" data-th="'+t[0]+'" aria-pressed="'+(t[0]===cur)+'"><span class="th-prev"><i></i><b>'+(t[0]==='hr'?'Z3':'25.4')+'</b><em></em></span><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'</div>'+
+    '<div class="th-grid">'+RTHEMES.map(t=>'<button class="th-card th-'+t[0]+(t[0]===cur?' on':'')+'" data-th="'+t[0]+'" aria-pressed="'+(t[0]===cur)+'"><span class="th-prev">'+(t[0]==='gauge'?'<canvas class="th-gc" width="128" height="128"></canvas>':'<i></i><b>'+(t[0]==='hr'?'Z3':'25.4')+'</b><em></em>')+'</span><b>'+t[1]+'</b><small>'+t[2]+'</small></button>').join('')+'</div>'+
     '<h4 style="margin:14px 0 6px">ค่าหลัก 3 ช่อง</h4><div class="th-slots"><label>ซ้าย<select class="txt" id="sl0">'+opts(s[0])+'</select></label><label>กลาง (ใหญ่)<select class="txt" id="sl1">'+opts(s[1])+'</select></label><label>ขวา<select class="txt" id="sl2">'+opts(s[2])+'</select></label></div>'+
     (!hrMaxOf()?'<div class="pl-note warn" style="margin-top:10px">ธีมโซนหัวใจต้องรู้ชีพจรสูงสุด <button class="linkbtn" id="thHeart">ใส่อายุ</button></div>':'')+
     '<div class="stack"><button class="btn pri" id="thOk">บันทึก</button><button class="btn ghost" id="thX">ยกเลิก</button></div>');
+  $$('#modal .th-gc').forEach(cv=>{ const c=cv.getContext('2d'); c.setTransform(2,0,0,2,0,0); gaugePaint(c,32,32,30,44,{vmax:60}); });
   let pick=cur; $$('#modal [data-th]').forEach(b=>b.onclick=()=>{ pick=b.dataset.th; $$('#modal [data-th]').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b); }); });
   const hh=$('#thHeart'); if(hh) hh.onclick=()=>openHeartSettings(openRideTheme);
   $('#thX').onclick=closeModal;
   $('#thOk').onclick=()=>{ settings.rideTheme=pick; settings.rideSlots=[0,1,2].map(i=>$('#sl'+i).value); saveSettings(); rideThemeApply(); closeModal(); toast('ตั้งหน้าจอระหว่างปั่นแล้ว: '+RTHEMES.find(x=>x[0]===pick)[1]); }; }
 
+/* =================== needle speedometer (มาตรวัดเข็ม) — shared by the camera dashboard and the ride screen =================== */
+// Draws a round car-style speedometer: ticks 0..vmax over a 270° sweep, a green sweep up to the speed,
+// an amber/red band at the top of the scale, a white needle, and a dark hub with the speed in big italic digits.
+function gaugePaint(c,cx,cy,r,v,o){ o=o||{}; const vmax=o.vmax||60, ff=o.ff||'Sarabun,system-ui,sans-serif', note=o.note||null;
+  const A0=Math.PI*0.75, SW=Math.PI*1.5, ang=x=>A0+Math.min(1,Math.max(0,x/vmax))*SW, a1=ang(note?0:v);
+  c.save(); c.shadowBlur=0; c.lineCap='butt';
+  // face
+  const bg=c.createRadialGradient(cx,cy,r*0.2,cx,cy,r); bg.addColorStop(0,'rgba(8,22,16,.78)'); bg.addColorStop(1,'rgba(4,12,9,.58)');
+  c.fillStyle=bg; c.beginPath(); c.arc(cx,cy,r,0,Math.PI*2); c.fill();
+  c.lineWidth=Math.max(1,r*0.025); c.strokeStyle='rgba(255,255,255,.28)'; c.beginPath(); c.arc(cx,cy,r*0.985,0,Math.PI*2); c.stroke();
+  // green sweep from 0 to the speed
+  if(!note&&v>0.2){ const sg=c.createRadialGradient(cx,cy,r*0.4,cx,cy,r*0.95); sg.addColorStop(0,'rgba(22,163,74,.18)'); sg.addColorStop(1,'rgba(74,222,128,.62)');
+    c.fillStyle=sg; c.beginPath(); c.arc(cx,cy,r*0.93,A0,a1); c.arc(cx,cy,r*0.4,a1,A0,true); c.closePath(); c.fill(); }
+  // high-speed band
+  c.lineWidth=r*0.06; c.strokeStyle='rgba(245,158,11,.9)'; c.beginPath(); c.arc(cx,cy,r*0.94,ang(vmax*0.72),ang(vmax*0.84)); c.stroke();
+  c.strokeStyle='rgba(239,68,68,.95)'; c.beginPath(); c.arc(cx,cy,r*0.94,ang(vmax*0.84),ang(vmax)); c.stroke();
+  // ticks and numbers
+  const major=vmax>60?20:10, minor=major/5;
+  for(let x=0;x<=vmax+0.001;x+=minor){ const a=ang(x), big=Math.abs(x/major-Math.round(x/major))<1e-6, r1=r*0.89, r0=big?r*0.74:r*0.82;
+    c.strokeStyle=x>=vmax*0.84?'#fecaca':'rgba(255,255,255,'+(big?1:.75)+')'; c.lineWidth=big?r*0.024:r*0.011;
+    c.beginPath(); c.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0); c.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1); c.stroke();
+    if(big){ c.fillStyle='#fff'; c.font='italic 800 '+Math.round(r*0.115)+'px '+ff; c.textAlign='center'; c.textBaseline='middle'; c.fillText(String(Math.round(x)),cx+Math.cos(a)*r*0.6,cy+Math.sin(a)*r*0.6); } }
+  // needle
+  if(!note){ const nx=Math.cos(a1), ny=Math.sin(a1), px=-ny, py=nx, tip=r*0.9, base=r*0.3, w=r*0.045;
+    c.shadowColor='rgba(0,0,0,.55)'; c.shadowBlur=r*0.05; c.fillStyle='#fff'; c.beginPath();
+    c.moveTo(cx+nx*tip,cy+ny*tip); c.lineTo(cx+nx*base+px*w,cy+ny*base+py*w); c.lineTo(cx+nx*base-px*w,cy+ny*base-py*w); c.closePath(); c.fill(); c.shadowBlur=0; }
+  // hub
+  const hr=r*0.37; c.fillStyle='#07130e'; c.beginPath(); c.arc(cx,cy,hr,0,Math.PI*2); c.fill();
+  const rg=c.createLinearGradient(cx,cy-hr,cx,cy+hr); rg.addColorStop(0,'#4ade80'); rg.addColorStop(1,'#15803d');
+  c.lineWidth=r*0.035; c.strokeStyle=rg; c.beginPath(); c.arc(cx,cy,hr,0,Math.PI*2); c.stroke();
+  c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle';
+  const txt=note?'--':String(Math.round(v)); c.font='italic 800 '+Math.round(r*(txt.length>2?0.27:0.34))+'px '+ff; c.fillText(txt,cx,cy+r*0.01);
+  c.fillStyle=note?'#fbbf24':'#4ade80'; c.font='800 '+Math.round(r*(note?0.085:0.11))+'px '+ff; c.fillText(note||'km/h',cx,cy+r*0.53);
+  c.restore(); c.textBaseline='alphabetic'; c.textAlign='left'; }
+// a needle that glides between GPS fixes instead of jumping once a second
+function gaugeEase(st,v,now){ const dt=Math.min(0.5,Math.max(0,(now-(st.t||now))/1000)); st.t=now; if(st.v==null) st.v=v;
+  st.v+=(v-st.v)*Math.min(1,dt*6); if(Math.abs(v-st.v)<0.05) st.v=v; if(v>(st.hi||0)) st.hi=v; return st.v; }
+function gaugeMax(st){ return (st.hi||0)>55?80:60; }
+
+// camera dashboard style "มาตรวัดเข็ม": big speedometer at the bottom, ride numbers in two columns
+function hudDrawGauge(c,W,H,s,now,sv,ff,spd,ele,g,dist,mov){
+  const top=hudTop(W,s), L=18*s, Rr=W-18*s, land=W>H*1.15, GR='#4ade80';
+  c.textBaseline='alphabetic'; c.shadowColor='rgba(0,0,0,.6)'; c.shadowBlur=5*s;
+  const font=(sz,wt)=>{ c.font=(wt||800)+' '+Math.round(sz*s)+'px '+ff; };
+  const item=(lab,v,u,x,y,al)=>{ c.textAlign=al; font(13,600); c.fillStyle='#fff'; c.fillText(lab,x,y); font(land?28:32,800);
+    if(al==='left'){ c.fillText(v,x,y+30*s); const w=c.measureText(v).width; font(13,800); c.fillStyle=GR; c.fillText(u,x+w+4*s,y+30*s); }
+    else { font(13,800); const uw=c.measureText(u).width; c.fillStyle=GR; c.fillText(u,x,y+30*s); font(land?28:32,800); c.fillStyle='#fff'; c.fillText(v,x-uw-4*s,y+30*s); } };
+  const d=new Date(now); font(13,800); c.fillStyle='#fff'; c.textAlign='left';
+  c.fillText(d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+'  '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),L,top+12*s);
+  const step=(land?58:66)*s; let ly=top+(land?70:120)*s, ry=ly;
+  const avgV=mov>0&&rec?(rec.dist/mov*3.6):0;
+  item('ระยะทาง',dist.toFixed(2),'KM',L,ly,'left'); ly+=step;
+  item('เวลาปั่น',fmtClock(mov),'',L,ly,'left'); ly+=step;
+  item('เฉลี่ย',avgV.toFixed(1),'KM/H',L,ly,'left');
+  const rows=[]; if(sv.hr!=null) rows.push(['ชีพจร',String(Math.round(sv.hr)),'BPM']); if(sv.cad!=null) rows.push(['รอบขา',String(Math.round(sv.cad)),'RPM']); if(sv.pwr!=null) rows.push(['กำลัง',String(Math.round(sv.pwr)),'W']);
+  if(rows.length<3) rows.push(['ความสูง',ele!=null?String(Math.round(ele)):'--','M']); if(rows.length<3) rows.push(['ความชัน',g!=null?String(Math.round(g*100)).replace('-','−'):'--','%']);
+  rows.slice(0,3).forEach(r=>{ item(r[0],r[1],r[2],Rr,ry,'right'); ry+=step; });
+  c.shadowBlur=0;
+  const st=HUD.gst||(HUD.gst={}), v=gaugeEase(st,spd,now);
+  const r=land?Math.min(H*0.3,W*0.2):Math.min(W*0.36,H*0.21), cx=W/2, cy=H-r-30*s;
+  gaugePaint(c,cx,cy,r,v,{vmax:gaugeMax(st),ff,note:HUD.spdNote});
+  c.globalAlpha=0.75; c.fillStyle='#fff'; font(11,700); c.textAlign='right'; c.fillText('ปั่นไกล',W-12*s,H-10*s); c.globalAlpha=1; c.textAlign='left'; }
+
+// ride screen theme "มาตรวัดเข็ม": canvas in the middle of the ride card, redrawn ~20 times a second while riding
+const RG={raf:0,last:0,st:{}};
+function rideGaugeLoop(ts){ RG.raf=0; const cv=$('#ruGauge'); if(!cv||!rideMode||rideTheme()!=='gauge') return;
+  RG.raf=requestAnimationFrame(rideGaugeLoop); if(ts-RG.last<45) return; RG.last=ts;
+  const k=Math.min(window.devicePixelRatio||1,2), w=cv.clientWidth||170, h=cv.clientHeight||170;
+  if(cv.width!==Math.round(w*k)||cv.height!==Math.round(h*k)){ cv.width=Math.round(w*k); cv.height=Math.round(h*k); }
+  const c=cv.getContext('2d'); c.setTransform(k,0,0,k,0,0); c.clearRect(0,0,w,h);
+  const now=Date.now(), v=gaugeEase(RG.st,Math.max(0,sSpd||0),now), r=Math.min(w,h)/2-2;
+  gaugePaint(c,w/2,h/2,r,v,{vmax:gaugeMax(RG.st),note:hudSpdNote(now)}); }
+function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFrame(rideGaugeLoop); }
+
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.11.29.2', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.11.29.3', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -4325,6 +4407,7 @@ function hudDraw(){
   const ele=sl&&sl.e!=null&&isFinite(sl.e)?sl.e:null; if(ele!=null){ HUD.altMin=HUD.altMin==null?ele:Math.min(HUD.altMin,ele); HUD.altMax=HUD.altMax==null?ele:Math.max(HUD.altMax,ele); }
   const dist=rec?rec.dist/1000:0, mov=rec?rec.moving:0, g=HUD.slope;
   if(hudStyle()==='action'){ hudDrawAction(c,W,H,s,now,sv,ff,spd,ele,g,dist,mov); hudRecBadge(c,W,s,now,ff); return; }
+  if(hudStyle()==='gauge'){ hudDrawGauge(c,W,H,s,now,sv,ff,spd,ele,g,dist,mov); hudRecBadge(c,W,s,now,ff); return; }
   c.textBaseline='alphabetic'; c.shadowColor='rgba(0,0,0,.55)'; c.shadowBlur=6*s; c.fillStyle='#fff';
   const txt=(t,x,y,size,wt,al)=>{ c.font=(wt||700)+' '+Math.round(size*s)+'px '+ff; c.textAlign=al||'left'; c.fillText(t,x,y); };
   const val=(num,unit,label,x,y,big,al)=>{ al=al||'left'; c.font='700 '+Math.round(big*s)+'px '+ff; const nw=c.measureText(num).width;
@@ -4409,7 +4492,7 @@ function hudDraw(){
   hudRecBadge(c,W,s,now,ff);
   c.shadowBlur=0; c.globalAlpha=0.75; txt('ปั่นไกล',W-12*s,H-10*s,11,700,'right'); c.globalAlpha=1;
 }
-const HUD_STYLES=[['dash','ไมล์จักรยาน'],['action','กล้องแอคชัน']];
+const HUD_STYLES=[['dash','ไมล์จักรยาน'],['action','กล้องแอคชัน'],['gauge','มาตรวัดเข็ม']];
 function hudStyle(){ const v=settings.hudStyle; return HUD_STYLES.some(x=>x[0]===v)?v:'dash'; }
 function hudTop(W,s){ return (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0)*W/window.innerWidth+14*s; }
 function hudRecBadge(c,W,s,now,ff){ if(!HUD.rec) return; const top=hudTop(W,s); c.shadowBlur=0; const t=Math.floor((now-HUD.recStart)/1000); c.fillStyle='rgba(0,0,0,.45)'; hudRR(c,W/2-46*s,top-2*s,92*s,26*s,13*s); c.fill();
