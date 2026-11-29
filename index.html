@@ -4071,7 +4071,7 @@ function openRideTheme(){ const cur=rideTheme(), s=rideSlots();
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.11.28.1', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.11.29.1', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -4300,6 +4300,9 @@ function hudSlope(){ const f=R.follow;
   if(!last||rec.dist-last.d>=10) buf.push({d:rec.dist,e:rec.altS}); while(buf.length>2&&rec.dist-buf[1].d>=80) buf.shift();
   const f0=buf[0]; if(buf.length<2||rec.dist-f0.d<40) return {g:null,e:rec.altS}; return {g:(rec.altS-f0.e)/(rec.dist-f0.d),e:rec.altS}; }
 function hudLoop(ts){ if(!HUD.on) return; HUD.raf=requestAnimationFrame(hudLoop); if(ts-HUD.lastDraw<30) return; HUD.lastDraw=ts; try{ hudDraw(); }catch(e){} }
+// why the speedometer has no reliable number right now (null = speed is live)
+function hudSpdNote(now){ if(wheelOn()) return now-SL.wTs<3000?null:'รอเซนเซอร์ล้อ'; if(demo) return null;
+  if(!lastFix||now-lastFix.t>8000) return 'รอสัญญาณ GPS'; if(lastFix.acc>35) return 'GPS อ่อน ±'+Math.round(lastFix.acc)+' ม.'; return null; }
 function hudDraw(){
   const cv=HUD.cv, c=HUD.ctx, W=cv.width, H=cv.height, s=Math.min(W,H)/400, now=Date.now(), sv=sensorNow()||{}, ff=getComputedStyle(document.body).fontFamily||'sans-serif';
   // background
@@ -4309,7 +4312,7 @@ function hudDraw(){
     const gr=c.createLinearGradient(0,0,0,H); gr.addColorStop(0,'rgba(0,0,0,.28)'); gr.addColorStop(.35,'rgba(0,0,0,0)'); gr.addColorStop(.7,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(0,0,0,.38)'); c.fillStyle=gr; c.fillRect(0,0,W,H); }
   else { const gr=c.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#0b2a4a'); gr.addColorStop(1,'#071624'); c.fillStyle=gr; c.fillRect(0,0,W,H); }
   // values
-  const spd=Math.max(0,sSpd||0), vh=HUD.vHist; vh.push({t:now,v:spd/3.6}); while(vh.length>2&&now-vh[0].t>1500) vh.shift();
+  const spd=Math.max(0,sSpd||0), vh=HUD.vHist; HUD.spdNote=hudSpdNote(now); vh.push({t:now,v:spd/3.6}); while(vh.length>2&&now-vh[0].t>1500) vh.shift();
   if(!(HUD.accSrc==='motion'&&now-(HUD.accTs||0)<2000)&&vh.length>1){ const a=(vh[vh.length-1].v-vh[0].v)/Math.max(0.3,(vh[vh.length-1].t-vh[0].t)/1000)/9.81; HUD.acc=HUD.acc*0.8+Math.abs(a)*0.2; HUD.accSrc='gps'; }
   const sl=hudSlope(); if(sl&&sl.g!=null&&isFinite(sl.g)) HUD.slope=HUD.slope==null?sl.g:HUD.slope*0.85+sl.g*0.15;
   const ele=sl&&sl.e!=null&&isFinite(sl.e)?sl.e:null; if(ele!=null){ HUD.altMin=HUD.altMin==null?ele:Math.min(HUD.altMin,ele); HUD.altMax=HUD.altMax==null?ele:Math.max(HUD.altMax,ele); }
@@ -4375,8 +4378,8 @@ function hudDraw(){
   if(fr>0.004){ const ar=r*0.76, a1=A0+fr*Math.PI*2, gg=c.createLinearGradient(cx-r,cy+r,cx+r,cy-r); gg.addColorStop(0,'#1e40af'); gg.addColorStop(.5,'#2563eb'); gg.addColorStop(1,'#60a5fa');
     c.lineCap='round'; c.lineWidth=r*0.11; c.strokeStyle=gg; c.shadowColor='rgba(59,130,246,.7)'; c.shadowBlur=10*s;
     c.beginPath(); c.arc(cx,cy,ar,A0,a1); c.stroke(); c.shadowBlur=0; c.shadowColor='rgba(0,0,0,.55)'; }
-  c.fillStyle='#fff'; c.font='800 '+Math.round(r*0.6)+'px '+ff; c.textAlign='center'; c.fillText(spd.toFixed(0),cx,cy+r*0.2);
-  c.fillStyle='#60a5fa'; c.font='800 '+Math.round(r*0.17)+'px '+ff; c.fillText('KM/H',cx,cy+r*0.45);
+  c.fillStyle='#fff'; c.font='800 '+Math.round(r*0.6)+'px '+ff; c.textAlign='center'; c.fillText(HUD.spdNote?'--':spd.toFixed(0),cx,cy+r*0.2);
+  c.fillStyle=HUD.spdNote?'#fbbf24':'#60a5fa'; c.font='800 '+Math.round(r*(HUD.spdNote?0.13:0.17))+'px '+ff; c.fillText(HUD.spdNote||'KM/H',cx,cy+r*0.45);
   c.fillStyle='rgba(147,197,253,.85)'; c.font='800 '+Math.round(r*0.15)+'px '+ff; c.fillText('SPEED',cx,cy-r*1.22);
   c.globalAlpha=0.7; c.fillStyle='#cbd5e1'; c.font='800 '+Math.round(11*s)+'px '+ff; c.fillText((names.join(' · ')||'ปั่นไกล').slice(0,32).toUpperCase(),cx,cy+r*1.12+20*s); c.globalAlpha=1;
   // power / cadence / heart rate, large numbers beside the dial (fall back to distance and average speed without sensors)
@@ -4454,8 +4457,8 @@ function hudDrawAction(c,W,H,s,now,sv,ff,spd,ele,g,dist,mov){
   c.strokeStyle='rgba(255,170,110,.85)'; c.lineWidth=2*s; c.setLineDash([7*s,6*s]); c.beginPath(); c.arc(gcx,gcy,gr*0.74,a0+0.12,a0+sweep-0.12); c.stroke(); c.setLineDash([]);
   const t=a0+fr*sweep; c.strokeStyle='#fff'; c.lineWidth=gr*0.08; c.shadowColor='rgba(0,0,0,.6)'; c.shadowBlur=4*s;
   c.beginPath(); c.moveTo(gcx+Math.cos(t)*gr*0.84,gcy+Math.sin(t)*gr*0.84); c.lineTo(gcx+Math.cos(t)*gr*1.12,gcy+Math.sin(t)*gr*1.12); c.stroke();
-  c.shadowBlur=5*s; c.fillStyle='#fff'; c.textAlign='center'; c.font='800 '+Math.round(gr*0.62)+'px '+ff; c.fillText(spd.toFixed(0),gcx,gcy+gr*0.2);
-  c.font='800 '+Math.round(gr*0.2)+'px '+ff; c.fillText('KM/H',gcx,gcy+gr*0.78);
+  c.shadowBlur=5*s; c.fillStyle='#fff'; c.textAlign='center'; c.font='800 '+Math.round(gr*0.62)+'px '+ff; c.fillText(HUD.spdNote?'--':spd.toFixed(0),gcx,gcy+gr*0.2);
+  if(HUD.spdNote){ c.fillStyle='#fbbf24'; c.font='800 '+Math.round(gr*0.15)+'px '+ff; } else c.font='800 '+Math.round(gr*0.2)+'px '+ff; c.fillText(HUD.spdNote||'KM/H',gcx,gcy+gr*0.78); c.fillStyle='#fff';
   c.shadowBlur=0; c.globalAlpha=0.75; c.textAlign='right'; font(11,700); c.fillText('ปั่นไกล',W-12*s,H-10*s); c.globalAlpha=1; c.textAlign='left';
 }
 function hudRR(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
