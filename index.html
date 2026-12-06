@@ -4266,7 +4266,7 @@ function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFra
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.12.06.3', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.12.06.4', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -4410,7 +4410,13 @@ async function svCallback(){ const q=new URLSearchParams(location.search); if(q.
   if(!/activity:read/.test(q.get('scope')||'')){ toast('ต้องติ๊กอนุญาตให้อ่านกิจกรรมด้วย จึงจะดึงกิจกรรมได้',6000); return; }
   if(!svCfg()) return;
   // came back in a different browser from the one that started (iPhone home-screen app → Safari): hand the code over
-  if(!st){ svHandoff(q.get('code')+'.'+(q.get('state')||'')); return; }
+  if(!st){ const sst=q.get('state')||'';
+    // let the worker finish the exchange and hold the tokens briefly; the home-screen app collects them on its own
+    try{ await svPost('/relay',{code:q.get('code'),state:sst});
+      openModal('<h3>✅ อนุญาต Strava เรียบร้อย</h3><div class="sub">กลับไปเปิด <b>แอปปั่นไกล</b> จากไอคอนบนหน้าจอโฮม แอปจะเชื่อม Strava ให้เองภายในไม่กี่วินาที (ภายใน 10 นาที)</div><div class="stack"><button class="btn pri" id="svRelOk">เข้าใจแล้ว</button></div>');
+      $('#svRelOk').onclick=closeModal; return; }
+    catch(e){ if(!/relay not configured|HTTP 404|Failed to fetch|NetworkError|Load failed/i.test(e.message)){ toast('เชื่อม Strava ไม่สำเร็จ: '+e.message+' — ลองกดเชื่อมใหม่',7000); return; } }
+    svHandoff(q.get('code')+'.'+sst); return; }
   if(q.get('state')!==st){ toast('เชื่อม Strava ไม่สำเร็จ (รหัสยืนยันไม่ตรง) — ลองกดเชื่อมใหม่',5000); return; }
   await svRedeem(q.get('code')); }
 function svSave(j){ store.set(K_STRAVA,{at:j.access_token,rt:j.refresh_token,exp:j.expires_at,ath:j.athlete?{id:j.athlete.id,name:((j.athlete.firstname||'')+' '+(j.athlete.lastname||'')).trim()}:null,last:null});
@@ -4468,9 +4474,15 @@ function svRender(){ const box=$('#svBox'); if(!box) return; const c=svCfg(), t=
   box.innerHTML='<div class="sv-on"><b>เชื่อมแล้ว'+(t.ath&&t.ath.name?' · '+esc(t.ath.name):'')+'</b><small>'+(SV.busy?'กำลังดึงกิจกรรม…':t.checked?'ตรวจล่าสุด '+new Date(t.checked).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'ยังไม่ได้ดึง')+'</small></div>'+
     '<div class="two" style="margin-top:10px"><button class="btn pri" id="svSync"'+(SV.busy?' disabled':'')+'>ดึงตอนนี้</button><button class="btn" id="svOff">เลิกเชื่อม</button></div><div class="sub" style="margin:8px 0 0">Powered by Strava</div>';
   $('#svSync').onclick=()=>svSync(true); $('#svOff').onclick=svDisconnect; }
+// pick up tokens the worker is holding for this app's connect attempt (approval finished in Safari)
+async function svClaim(){ if(SV.claiming||!svCfg()||svTok()||!svPending()) return; let st=null; try{ st=localStorage.getItem('pk_sv_state'); }catch(e){} if(!st) return;
+  SV.claiming=true; try{ const c=svCfg(), r=await fetch(c.worker.replace(/[/]+$/,'')+'/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:st})});
+    if(r.ok){ const j=await r.json(); svSave(j); closeModal(); toast('เชื่อม Strava แล้ว — กำลังดึงกิจกรรม…',4000); goPage('dev'); svRender(); svSync(true); } }
+  catch(e){} finally{ SV.claiming=false; } }
+setInterval(()=>{ if(document.visibilityState==='visible') svClaim(); },3000);
 function svPending(){ let t=0; try{ t=+localStorage.getItem('pk_sv_pend')||0; }catch(e){} return t&&Date.now()-t<30*60e3; }
 // back in the home-screen app after approving in Safari: remind where to paste the code
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&svCfg()&&!svTok()&&svPending()&&!SV.hinted){ SV.hinted=true; svRender(); toast('ถ้าอนุญาต Strava เสร็จใน Safari แล้ว: คัดลอกรหัสที่นั่น แล้วกด "วางรหัสเชื่อม Strava" ที่หน้า อุปกรณ์',7000); } });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') svClaim(); if(document.visibilityState==='visible'&&svCfg()&&!svTok()&&svPending()&&!SV.hinted){ SV.hinted=true; svRender(); toast('กำลังรอการอนุญาตจาก Strava… ถ้าอนุญาตเสร็จแล้ว แอปจะเชื่อมให้เองในไม่กี่วินาที',6000); } });
 function svAuto(){ const t=svTok(); if(svCfg()&&t&&(!t.checked||Date.now()-t.checked>30*60e3)) svSync(false); }
 /* =================== camera dashboard (แดชบอร์ดกล้อง) =================== */
 // Full-screen ride dashboard drawn on a canvas: optional live camera behind, gauges on top.

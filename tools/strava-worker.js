@@ -4,7 +4,10 @@
 //   POST /deauthorize  { access_token }               → disconnects the athlete
 //   GET  /api/<path>   (Authorization: Bearer …)      → read-only Strava API calls the app needs
 //   GET  /expand?u=<maps.app.goo.gl link>             → the full Google Maps link it points to (so the app can read the place's position)
-// Nothing is stored here. Set these in the worker's settings (Variables and Secrets):
+//   POST /relay        { code, state }                → exchanges the code and keeps the tokens for 10 minutes under that state
+//   POST /claim        { state }                      → hands those tokens to the app once, then forgets them
+// /relay and /claim let an iPhone home-screen app finish connecting when Strava sends the approval back to Safari
+// (the two keep separate storage). They need a KV namespace bound as RELAY; nothing else is stored here. Set these in the worker's settings (Variables and Secrets):
 //   STRAVA_CLIENT_ID      your Strava API application's Client ID
 //   STRAVA_CLIENT_SECRET  its Client Secret (add it as a Secret, never in code)
 //   ALLOWED_ORIGINS       https://krutop.github.io   (comma-separated if more than one)
@@ -30,6 +33,27 @@ export default {
       if (!r.ok) return json({ error: 'strava', message: t.message || 'token request failed' }, r.status);
       return json({ access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at,
         athlete: t.athlete ? { id: t.athlete.id, firstname: t.athlete.firstname, lastname: t.athlete.lastname } : undefined });
+    }
+    if ((url.pathname === '/relay' || url.pathname === '/claim') && req.method === 'POST') {
+      if (!env.RELAY) return json({ error: 'relay not configured' }, 501);
+      const b = await req.json().catch(() => ({}));
+      if (typeof b.state !== 'string' || !/^[a-z0-9]{16,64}$/.test(b.state)) return json({ error: 'bad state' }, 400);
+      const key = 's:' + b.state;
+      if (url.pathname === '/claim') {
+        const v = await env.RELAY.get(key);
+        if (!v) return json({ pending: true }, 404);
+        await env.RELAY.delete(key);
+        return new Response(v, { status: 200, headers: { ...cors, 'Content-Type': 'application/json' } });
+      }
+      if (typeof b.code !== 'string' || !b.code) return json({ error: 'code required' }, 400);
+      const r = await fetch('https://www.strava.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_id: env.STRAVA_CLIENT_ID, client_secret: env.STRAVA_CLIENT_SECRET, code: b.code, grant_type: 'authorization_code' }) });
+      const t = await r.json().catch(() => ({}));
+      if (!r.ok) return json({ error: 'strava', message: t.message || 'token request failed' }, r.status);
+      const out = { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at,
+        athlete: t.athlete ? { id: t.athlete.id, firstname: t.athlete.firstname, lastname: t.athlete.lastname } : undefined };
+      await env.RELAY.put(key, JSON.stringify(out), { expirationTtl: 600 });
+      return json({ ok: true, athlete: out.athlete });
     }
     if (url.pathname === '/deauthorize' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}));
