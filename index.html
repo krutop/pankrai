@@ -904,6 +904,39 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   .wo-mm small{max-width:96px;text-align:center;line-height:1.3}
   .wo-tips{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.6}
   .sv-steps{margin:10px 0;padding-left:22px;font-size:14.5px;line-height:1.7}
+  /* ride detail tabs, km pins, speed colours, charts, splits, replay */
+  .rd-tabs{display:flex;gap:4px;overflow-x:auto;margin:0 0 8px;border-bottom:1px solid var(--line)}
+  .rd-tabs button{flex:1 0 auto;background:none;border:0;padding:10px 8px;font:inherit;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;min-height:44px}
+  .rd-tabs button.on{color:#f97316;border-bottom-color:#f97316}
+  .rd-mapw{position:relative}
+  .dmap.rd-map{height:300px}
+  .dmap.dark .basemap{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.6)}
+  .dmap.dark{background:#1f2326}
+  .rd-mbtn{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:500}
+  .rd-mbtn button{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.25);font-size:17px}
+  .kmpin span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#4b5563;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .kmpin span{color:#fff;font-size:11.5px;font-weight:700}
+  .kmpin em{font-style:normal;transform:rotate(45deg)}
+  .rd-start{font-size:22px;text-align:center;line-height:30px;background:#22c55e;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .rd-play{position:absolute;left:8px;right:56px;bottom:8px;z-index:500;background:rgba(15,23,21,.86);color:#fff;border-radius:14px;padding:6px 8px;display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center}
+  .rd-play[hidden]{display:none}
+  .rd-play button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;min-width:38px;height:36px;font:inherit;font-weight:700}
+  .rd-pbar{height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden} .rd-pbar i{display:block;height:100%;width:0;background:#f97316}
+  .rd-pinfo{grid-column:1/-1;font-size:13px;font-variant-numeric:tabular-nums;text-align:center}
+  .rd-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+  .rd-hero b{font-size:46px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums} .rd-hero span{font-size:16px;margin-left:4px;color:var(--muted)}
+  .rd-dyn{background:#f97316;color:#fff;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;min-height:44px}
+  .rd-k3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+  .rd-k3 small{display:block;color:var(--muted);font-size:12.5px} .rd-k3 b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums} .rd-k3 i{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:400}
+  .rd-leg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin:2px 0 8px} .rd-leg i{flex:1;height:8px;border-radius:4px}
+  .rd-ch{margin:2px 0 10px;touch-action:pan-y} .rd-ch-h{display:flex;justify-content:space-between;font-size:13px} .rd-ch-h span{color:var(--muted)}
+  .rd-ch svg{width:100%;height:120px;display:block} .rd-grid line{stroke:#e5e7eb;stroke-width:1;vector-effect:non-scaling-stroke}
+  .rd-ch text{font-size:11px;fill:#8a9490} .rd-cur{stroke:#111;stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+  .rd-ch-v{font-size:12.5px;min-height:16px;text-align:center;font-variant-numeric:tabular-nums}
+  .rd-sp{font-size:13.5px;margin-bottom:6px} .rd-sp-h,.rd-sp-r{display:grid;grid-template-columns:44px 64px 1fr 76px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+  .rd-sp-h{color:var(--muted);font-size:12px} .rd-sp-r span{font-variant-numeric:tabular-nums}
+  .rd-sp-b{position:relative;height:20px} .rd-sp-b i{position:absolute;left:0;top:2px;bottom:2px;border-radius:4px;background:#bae6fd} .rd-sp-b b{position:relative;padding-left:6px;font-weight:600;line-height:20px}
+  .rd-sp-r.best .rd-sp-b i{background:#fdba74}
 </style>
 </head>
 <body>
@@ -4266,7 +4299,7 @@ function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFra
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.12.06.5', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.12.06.6', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -5030,16 +5063,14 @@ async function vidExport(st,$v,sync){ if(st.busy||!st.map) return; st.busy=true;
   st.t=0; }
 
 function openRide(id,ov){
-  const r=rides.find(x=>x.id===id); if(!r) return; const segs=ov||store.get(K_TRK+id,[]);
+  const r=rides.find(x=>x.id===id); if(!r) return; if(RD) rdReplay(false); RD=null; const segs=ov||store.get(K_TRK+id,[]);
   if(!ov&&!segs.length&&r.cloudTrk&&acctUser()){ toast('กำลังโหลดเส้นทางจากบัญชี…'); cloudTrack(id).then(sg=>{ if(sg.length&&store.set(K_TRK+id,sg)){ delete r.cloudTrk; store.set(K_RIDES,rides); } openRide(id,sg.length?sg:[]); }); return; }
   openModal('<h3>'+esc(r.name)+(r.demo?'<span class="tag">จำลอง</span>':'')+'</h3><div class="sub">'+fmtDate(r.start)+' · รวมพัก '+fmtDur(r.elapsed)+'</div>'+
-    (segs.length&&hasL?'<div class="dmap" id="dmap"></div>':(r.noTrack?'<div class="sub">ไม่มีข้อมูลเส้นทาง</div>':(r.src==='import'?'<div class="sub">ไฟล์นี้ไม่มีข้อมูลตำแหน่ง (เช่น ปั่นในบ้านกับเทรนเนอร์)</div>':'')))+'<div class="pstrip" id="dPics" style="display:none"></div>'+statGrid(r)+sensorInfo(r)+'<div id="dSegs"></div>'+
+    (segs.length&&hasL?rdHtml(r):(r.noTrack?'<div class="sub">ไม่มีข้อมูลเส้นทาง</div>':(r.src==='import'?'<div class="sub">ไฟล์นี้ไม่มีข้อมูลตำแหน่ง (เช่น ปั่นในบ้านกับเทรนเนอร์)</div>':'')))+'<div class="pstrip" id="dPics" style="display:none"></div>'+statGrid(r)+sensorInfo(r)+'<div id="dSegs"></div>'+
     '<div class="sub" style="margin-top:-4px">* แคลอรี่เป็นค่าประมาณจากความเร็วเฉลี่ยและน้ำหนักตัว</div>'+
     (r.strava?'<div class="sub"><a class="sv-link" href="https://www.strava.com/activities/'+encodeURIComponent(r.strava)+'" target="_blank" rel="noopener">View on Strava</a></div>':'')+
     '<div class="stack"><button class="btn pri" id="dImg">📤 แชร์ / บันทึกเป็นรูปภาพ</button>'+(segs.length?'<button class="btn" id="dVid">🎬 วิดีโอเส้นทาง 3 มิติ</button><button class="btn" id="dRoute">🧭 ปั่นเส้นทางนี้อีกครั้ง</button><button class="btn" id="dSeg">🏁 สร้างช่วงทางแข่งเวลา</button><button class="btn" id="dGpx">ส่งออกไฟล์ GPX</button>':'')+'<div class="two"><button class="btn ghost" id="dClose">ปิด</button><button class="btn ghost" id="dDel" style="color:var(--danger)">ลบ</button></div></div>',closeMini);
-  if(segs.length) miniMap('dmap',m=>{ const all=[]; segs.forEach(s=>{ const ll=s.map(p=>[p[0],p[1]]); all.push(...ll); L.polyline(ll,LINE).addTo(m); });
-    L.circleMarker(all[0],{radius:7,color:'#fff',weight:2,fillColor:'#16a34a',fillOpacity:1}).addTo(m);
-    L.circleMarker(all[all.length-1],{radius:7,color:'#fff',weight:2,fillColor:'#e5484d',fillOpacity:1}).addTo(m); m.fitBounds(L.latLngBounds(all),{padding:[24,24]}); });
+  if(segs.length) miniMap('dmap',m=>rdInit(m,r,segs.filter(s=>s.length>1)));
   $('#dClose').onclick=closeModal;
   const g=$('#dGpx'); if(g) g.onclick=()=>exportGpx(r,segs);
   $('#dImg').onclick=()=>openShareGallery(r,segs);
@@ -5050,6 +5081,106 @@ function openRide(id,ov){
   $('#dDel').onclick=e=>{ const b=e.currentTarget; if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='แตะอีกครั้งเพื่อลบ'; return; }
     rides=rides.filter(x=>x.id!==id); store.set(K_RIDES,rides); store.del(K_TRK+id); effDropRide(id); cloudDelRide(id); PDB.delRide(id).catch(()=>{}); closeModal(); renderHistory(); toast('ลบแล้ว'); };
 }
+/* =================== ride detail: route / speed / charts / details tabs + replay =================== */
+// flatten the track: distance from start (m), seconds, altitude, HR, cadence, smoothed speed (km/h)
+function rdPts(segs){ const P=[]; let d=0, prev=null;
+  segs.forEach((s,si)=>s.forEach((p,i)=>{ if(prev&&i>0) d+=hav(prev[0],prev[1],p[0],p[1]); P.push({la:p[0],lo:p[1],d,t:p[2],a:p[3],hr:p[4],cad:p[5],seg:si,first:i===0}); prev=p; }));
+  // speed over a ~20 s window so single GPS jumps do not paint the line red
+  for(let i=0;i<P.length;i++){ const q=P[i]; if(q.t==null){ q.v=null; continue; } let j=i, k=i;
+    while(j>0&&P[j-1].t!=null&&q.t-P[j-1].t<=10&&P[j-1].seg===q.seg) j--; while(k<P.length-1&&P[k+1].t!=null&&P[k+1].t-q.t<=10&&P[k+1].seg===q.seg) k++;
+    const dt=P[k].t-P[j].t; q.v=dt>0?Math.min(90,(P[k].d-P[j].d)/dt*3.6):null; }
+  return P; }
+function rdStep(D){ return D<=10e3?1000:D<=20e3?2000:D<=120e3?5000:D<=250e3?10000:25000; }
+function rdAt(P,x){ let lo=0,hi=P.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(P[m].d<x) lo=m; else hi=m; } const a=P[lo],b=P[hi],t=(x-a.d)/((b.d-a.d)||1); return {la:a.la+(b.la-a.la)*t,lo:a.lo+(b.lo-a.lo)*t,i:lo,t}; }
+const RD_SP=['#2563eb','#0ea5e9','#22c55e','#a3e635','#facc15','#f97316','#ef4444']; // slow → fast
+function rdSpeedCol(v,lo,hi){ if(v==null) return '#94a3b8'; const k=Math.max(0,Math.min(RD_SP.length-1,Math.round((v-lo)/((hi-lo)||1)*(RD_SP.length-1)))); return RD_SP[k]; }
+function rdQuant(arr,q){ const a=arr.filter(x=>x!=null).sort((x,y)=>x-y); return a.length?a[Math.min(a.length-1,Math.floor(q*(a.length-1)))]:null; }
+// per-km moving time, climb and descent
+function rdSplits(P){ const out=[]; let next=1000, k0=0, mv=0, up=0, dn=0;
+  for(let i=1;i<P.length;i++){ const a=P[i-1], b=P[i]; if(b.first) continue; const dt=(a.t!=null&&b.t!=null)?b.t-a.t:0; if(dt>0&&dt<=30) mv+=dt;
+    if(a.a!=null&&b.a!=null){ const da=b.a-a.a; if(da>0) up+=da; else dn-=da; }
+    while(b.d>=next){ out.push({km:next/1000,sec:mv,up,dn}); mv=0; up=0; dn=0; next+=1000; } }
+  const D=P.length?P[P.length-1].d:0, rest=D-(next-1000); if(rest>150) out.push({km:D/1000,sec:mv,up,dn,part:rest/1000}); return out; }
+let RD=null;
+function rdHtml(r){ const s=shStats(r), d=new Date(r.start);
+  return '<div class="rd2"><div class="rd-tabs" id="rdTabs" role="tablist">'+[['route','เส้นทาง'],['speed','ความเร็ว'],['chart','แผนภูมิ'],['split','รายละเอียด']].map((t,i)=>'<button role="tab" data-rt="'+t[0]+'"'+(i?'':' class="on" aria-selected="true"')+'>'+t[1]+'</button>').join('')+'</div>'+
+    '<div class="rd-mapw"><div class="dmap rd-map" id="dmap"></div><div class="rd-mbtn"><button id="rdDark" aria-label="สลับแผนที่สีเข้ม">🌙</button><button id="rdFit" aria-label="ดูทั้งเส้นทาง">⤢</button></div>'+
+    '<div class="rd-play" id="rdPlay" hidden><button id="rdPP" aria-label="เล่นหรือหยุด">⏸</button><div class="rd-pbar"><i id="rdPBar"></i></div><button id="rdPS" aria-label="ความเร็วการเล่น">1×</button><button id="rdPX" aria-label="ปิดการเล่น">✕</button><div class="rd-pinfo" id="rdPInfo"></div></div></div>'+
+    '<div id="rdPanel"></div>'+
+    '<div class="rd-hero"><div><b>'+s.dist+'</b><span>กม.</span></div><button class="rd-dyn" id="rdDyn">การติดตามแบบไดนามิก</button></div>'+
+    '<div class="sub" style="margin:0 0 8px">'+d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})+' เวลา '+pad(d.getHours())+':'+pad(d.getMinutes())+' น.</div>'+
+    '<div class="rd-k3"><div><small>ระยะเวลา</small><b>'+s.hms+'</b></div><div><small>ความเร็วเฉลี่ย</small><b>'+s.avg+'<i> กม./ชม.</i></b></div><div><small>'+(s.hr?'ชีพจรเฉลี่ย':'เผาผลาญ (ประมาณ)')+'</small><b>'+(s.hr?s.hr+'<i> bpm</i>':s.kcal+'<i> kcal</i>')+'</b></div></div></div>'; }
+function rdInit(m,r,segs){ const P=rdPts(segs); if(P.length<2) return; const D=P[P.length-1].d;
+  const vs=P.map(q=>q.v), lo=rdQuant(vs,0.08)||0, hi=rdQuant(vs,0.95)||1;
+  RD={m,r,P,D,lo,hi,tab:'route',layers:{},play:null,dark:!!settings.rdDark};
+  const all=[]; segs.forEach(s=>s.forEach(p=>all.push([p[0],p[1]]))); RD.bounds=L.latLngBounds(all);
+  const ren=L.canvas({padding:0.3});
+  // route tab: line + km pins
+  const gR=L.layerGroup(); segs.forEach(s=>L.polyline(s.map(p=>[p[0],p[1]]),{renderer:ren,color:'#22b8e6',weight:5,opacity:.95}).addTo(gR));
+  const step=rdStep(D); for(let x=step;x<D-step*0.3;x+=step){ const q=rdAt(P,x); L.marker([q.la,q.lo],{icon:L.divIcon({className:'kmpin',html:'<span><em>'+(x/1000)+'</em></span>',iconSize:[30,36],iconAnchor:[15,34]}),keyboard:false,interactive:false}).addTo(gR); }
+  // speed tab: line coloured by speed, joined into runs of the same colour
+  const gS=L.layerGroup(); let run=null, col=null; for(let i=1;i<P.length;i++){ const b=P[i]; if(b.first){ run=null; continue; } const c=rdSpeedCol(b.v,lo,hi);
+    if(c!==col||!run){ if(run) L.polyline(run,{renderer:ren,color:col,weight:6,opacity:.95}).addTo(gS); col=c; run=[[P[i-1].la,P[i-1].lo]]; } run.push([b.la,b.lo]); }
+  if(run) L.polyline(run,{renderer:ren,color:col,weight:6,opacity:.95}).addTo(gS);
+  const ends=L.layerGroup(); const st=P[0], en=P[P.length-1];
+  L.marker([st.la,st.lo],{icon:L.divIcon({className:'rd-start',html:'🚴',iconSize:[32,32],iconAnchor:[16,30]}),zIndexOffset:500,interactive:false}).addTo(ends);
+  L.circleMarker([en.la,en.lo],{radius:7,color:'#fff',weight:2,fillColor:'#e5484d',fillOpacity:1}).addTo(ends);
+  RD.layers={route:gR,speed:gS,ends}; ends.addTo(m); gR.addTo(m);
+  RD.cursor=L.circleMarker([st.la,st.lo],{radius:8,color:'#fff',weight:3,fillColor:'#f97316',fillOpacity:1,interactive:false});
+  m.fitBounds(RD.bounds,{padding:[26,26]}); rdDark(RD.dark); rdTab('route');
+  $('#rdTabs').onclick=e=>{ const b=e.target.closest('[data-rt]'); if(b) rdTab(b.dataset.rt); };
+  $('#rdDark').onclick=()=>{ RD.dark=!RD.dark; settings.rdDark=RD.dark; saveSettings(); rdDark(RD.dark); };
+  $('#rdFit').onclick=()=>m.fitBounds(RD.bounds,{padding:[26,26]});
+  $('#rdDyn').onclick=()=>rdReplay(true);
+  if(P[P.length-1].t==null) $('#rdDyn').title='ทริปนี้ไม่มีเวลารายจุด จะเล่นตามระยะทางแทน'; }
+function rdDark(on){ const el=$('#dmap'); if(el) el.classList.toggle('dark',on); const b=$('#rdDark'); if(b) b.textContent=on?'☀️':'🌙'; }
+function rdTab(t){ if(!RD) return; RD.tab=t; const m=RD.m; $$('#rdTabs [data-rt]').forEach(b=>{ const on=b.dataset.rt===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  const showSpeed=t==='speed'; if(showSpeed){ m.removeLayer(RD.layers.route); RD.layers.speed.addTo(m); } else { m.removeLayer(RD.layers.speed); RD.layers.route.addTo(m); }
+  const pan=$('#rdPanel'); if(!pan) return;
+  if(t==='route') pan.innerHTML='';
+  else if(t==='speed') pan.innerHTML=RD.P.some(q=>q.v!=null)?'<div class="rd-leg"><span>'+RD.lo.toFixed(0)+'</span><i style="background:linear-gradient(90deg,'+RD_SP.join(',')+')"></i><span>'+RD.hi.toFixed(0)+' กม./ชม.</span></div>':'<div class="sub">ทริปนี้ไม่มีเวลารายจุด จึงแสดงสีตามความเร็วไม่ได้</div>';
+  else if(t==='chart') rdCharts(pan);
+  else rdSplitsHtml(pan); }
+// one small line chart per measure, x = distance; touching a chart moves the dot on the map
+function rdCharts(pan){ const P=RD.P, D=RD.D/1000, defs=[['v','ความเร็ว','กม./ชม.','#f97316'],['a','ความสูง','ม.','#14705f'],['hr','ชีพจร','bpm','#e11d48'],['cad','รอบขา','rpm','#7c3aed']];
+  const W=600,H=150,pl=36,pr=8,pt=12,pb=24; let html='';
+  defs.forEach(([k,lab,u,c])=>{ const q=P.filter(p=>p[k]!=null); if(q.length<6) return; let mn=Infinity,mx=-Infinity,sum=0; q.forEach(p=>{ mn=Math.min(mn,p[k]); mx=Math.max(mx,p[k]); sum+=p[k]; }); const top=mx; if(k==='v'){ mn=0; mx=Math.min(mx,RD.hi*1.25); }
+    const span=(mx-mn)||1, X=d=>pl+(d/1000)/D*(W-pl-pr), Y=v=>pt+(1-(Math.min(v,mx)-mn)/span)*(H-pt-pb); const stepN=Math.max(1,Math.floor(q.length/600));
+    let dpath=''; q.forEach((p,i)=>{ if(i%stepN&&i!==q.length-1) return; dpath+=(dpath?'L':'M')+X(p.d).toFixed(1)+' '+Y(p[k]).toFixed(1); });
+    const area=dpath+'L'+X(q[q.length-1].d).toFixed(1)+' '+(H-pb)+'L'+X(q[0].d).toFixed(1)+' '+(H-pb)+'Z';
+    const ticks=[0,0.25,0.5,0.75,1].map(f=>'<text x="'+(pl+f*(W-pl-pr)).toFixed(0)+'" y="'+(H-6)+'" text-anchor="'+(f===0?'start':f===1?'end':'middle')+'">'+(D*f).toFixed(f&&D<20?1:0)+'</text>').join('');
+    const grid=[0,0.5,1].map(f=>{ const v=mn+span*f; return '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text x="'+(pl-6)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end">'+Math.round(v)+'</text>'; }).join('');
+    html+='<div class="rd-ch" data-k="'+k+'"><div class="rd-ch-h"><b>'+lab+'</b><span>เฉลี่ย '+(sum/q.length).toFixed(k==='v'?1:0)+' · สูงสุด '+(k==='v'?top.toFixed(1):Math.round(top))+' '+u+'</span></div>'+
+      '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="กราฟ'+lab+'ตามระยะทาง"><g class="rd-grid">'+grid+'</g><path d="'+area+'" fill="'+c+'" opacity=".14"/><path d="'+dpath+'" fill="none" stroke="'+c+'" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><g class="rd-ax">'+ticks+'</g><line class="rd-cur" x1="0" x2="0" y1="'+pt+'" y2="'+(H-pb)+'" style="display:none"/></svg><div class="rd-ch-v"></div></div>'; });
+  pan.innerHTML=html?html+'<div class="sub" style="text-align:right;margin-top:-4px">แกนนอน: ระยะทาง (กม.) · แตะกราฟเพื่อดูตำแหน่งบนแผนที่</div>':'<div class="sub">ทริปนี้ไม่มีข้อมูลรายจุดพอจะทำกราฟ</div>';
+  $$('#rdPanel .rd-ch').forEach(box=>{ const sv=box.querySelector('svg'), k=box.dataset.k, cur=sv.querySelector('.rd-cur'), out=box.querySelector('.rd-ch-v'), u=defs.find(x=>x[0]===k)[2];
+    const mv=e=>{ const rc=sv.getBoundingClientRect(), fx=Math.max(0,Math.min(1,((e.clientX-rc.left)/rc.width*W-pl)/(W-pl-pr))), x=fx*RD.D, q=rdAt(RD.P,x), p=RD.P[q.i];
+      cur.setAttribute('x1',pl+fx*(W-pl-pr)); cur.setAttribute('x2',pl+fx*(W-pl-pr)); cur.style.display='';
+      out.textContent=(x/1000).toFixed(2)+' กม. · '+(p[k]!=null?(k==='v'?p[k].toFixed(1):Math.round(p[k]))+' '+u:'--');
+      RD.cursor.setLatLng([q.la,q.lo]); if(!RD.m.hasLayer(RD.cursor)) RD.cursor.addTo(RD.m); };
+    sv.addEventListener('pointermove',mv); sv.addEventListener('pointerdown',mv); }); }
+function rdSplitsHtml(pan){ const sp=rdSplits(RD.P); if(!sp.length||!sp.some(x=>x.sec>0)){ pan.innerHTML='<div class="sub">ทริปนี้ไม่มีเวลารายจุด จึงแบ่งรายกิโลไม่ได้</div>'; return; }
+  const v=sp.map(x=>x.sec>0?(x.part||1)/x.sec*3600:0), mx=Math.max(...v), best=v.indexOf(mx);
+  pan.innerHTML='<div class="rd-sp"><div class="rd-sp-h"><span>กม.</span><span>เวลา</span><span>กม./ชม.</span><span>ขึ้น/ลง (ม.)</span></div>'+
+    sp.map((x,i)=>'<div class="rd-sp-r'+(i===best?' best':'')+'"><span>'+(x.part?x.km.toFixed(1):x.km)+'</span><span>'+fmtClock(x.sec)+'</span><span class="rd-sp-b"><i style="width:'+(v[i]/mx*100).toFixed(0)+'%"></i><b>'+v[i].toFixed(1)+'</b></span><span>'+Math.round(x.up)+' / '+Math.round(x.dn)+'</span></div>').join('')+'</div>'+
+    '<div class="sub">แถบสีส้ม = กิโลที่เร็วที่สุด · เวลาไม่นับช่วงหยุดเกิน 30 วินาที</div>'; }
+// replay: a dot rides the route, the ridden part lights up, with distance / clock / speed
+function rdReplay(start){ if(!RD) return; const box=$('#rdPlay'), m=RD.m; if(!box) return;
+  if(!start){ if(RD.play){ cancelAnimationFrame(RD.play.raf); if(RD.play.trail) m.removeLayer(RD.play.trail); } RD.play=null; box.hidden=true; if(m.hasLayer(RD.cursor)) m.removeLayer(RD.cursor); return; }
+  rdReplay(false); box.hidden=false; m.fitBounds(RD.bounds,{padding:[26,26]});
+  const P=RD.P, trail=L.polyline([],{color:'#f97316',weight:6,opacity:1}).addTo(m); RD.cursor.addTo(m);
+  const pl={raf:0,f:0,rate:1,paused:false,last:0,trail,idx:0}; RD.play=pl; const dur=20000; // ~20 s for the whole ride at 1×
+  const info=$('#rdPInfo'), bar=$('#rdPBar');
+  const tick=ts=>{ if(!RD||RD.play!==pl) return; if(!pl.last) pl.last=ts; const dt=ts-pl.last; pl.last=ts; if(!pl.paused) pl.f=Math.min(1,pl.f+dt/dur*pl.rate);
+    const x=pl.f*RD.D, q=rdAt(P,x); while(pl.idx<q.i){ pl.idx++; const p=P[pl.idx]; trail.addLatLng([p.la,p.lo]); } RD.cursor.setLatLng([q.la,q.lo]);
+    const p=P[q.i], clk=p.t!=null?new Date(RD.r.start+p.t*1000):null; bar.style.width=(pl.f*100).toFixed(1)+'%';
+    info.textContent=(x/1000).toFixed(2)+' กม.'+(clk?' · '+pad(clk.getHours())+':'+pad(clk.getMinutes()):'')+(p.v!=null?' · '+p.v.toFixed(1)+' กม./ชม.':'');
+    if(pl.f>=1){ pl.paused=true; $('#rdPP').textContent='↺'; } pl.raf=requestAnimationFrame(tick); };
+  $('#rdPP').textContent='⏸'; $('#rdPS').textContent='1×';
+  $('#rdPP').onclick=()=>{ if(pl.f>=1){ rdReplay(true); return; } pl.paused=!pl.paused; $('#rdPP').textContent=pl.paused?'▶':'⏸'; };
+  $('#rdPS').onclick=()=>{ pl.rate=pl.rate===1?2:pl.rate===2?4:1; $('#rdPS').textContent=pl.rate+'×'; };
+  $('#rdPX').onclick=()=>rdReplay(false);
+  pl.raf=requestAnimationFrame(tick); }
 function exportGpx(r,segs){
   let g='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Pankrai" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">\n<metadata><name>'+esc(r.name)+'</name><time>'+new Date(r.start).toISOString()+'</time></metadata>\n<trk><name>'+esc(r.name)+'</name><type>cycling</type>\n';
   segs.forEach(s=>{ g+='<trkseg>\n'; s.forEach(p=>{ const hr=p[4], cad=p[5], pw=p[6];
