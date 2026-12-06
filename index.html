@@ -4123,7 +4123,7 @@ function woPlay(B){ const steps=[]; B.list.forEach(x=>{ const E=EX[x.k]; for(let
     fxOpen(fxTop(E[0],(S.x.sets>1?'เซ็ต '+S.s+'/'+S.x.sets:'')+(E[3]?(S.x.sets>1?' · ':'')+(S.side?'ข้างซ้าย':'ข้างขวา'):''))+
       '<div class="hr-prog" style="margin:0 0 10px"><i style="width:'+pr+'%"></i></div>'+
       '<div class="pl-card wo-play"><svg viewBox="0 0 100 100" class="wo-big body" id="woFig" aria-label="ภาพท่า '+esc(E[0])+'"></svg>'+
-      (exFig(E).mm?'<div class="wo-2f"><div>'+poseSvg(E[1][0],'',E)+'<small>1 ท่าเริ่ม</small></div><span>→</span><div>'+poseSvg(E[1][1],'',E)+'<small>2 ค้างไว้</small></div><div class="wo-mm">'+muscleMap(exFig(E).mm||[])+'<small>'+(exFig(E).mm||[]).map(m=>MM_N[m]).join(' · ')+'</small></div></div>':'')+
+      (exFig(E).mm?'<div class="wo-2f"><div>'+poseSvg(E[1][0],'',E)+'<small>1 ท่าเริ่ม</small></div><span>→</span><div>'+poseSvg(E[1][1],'',E)+'<small>'+(E[6]&&e.s?'2 ค้างไว้':'2 แล้วกลับ')+'</small></div><div class="wo-mm">'+muscleMap(exFig(E).mm||[])+'<small>'+(exFig(E).mm||[]).map(m=>MM_N[m]).join(' · ')+'</small></div></div>':'')+
       '<div class="wo-cnt"><b id="woCnt">'+(e.r?e.r:e.s)+'</b><span>'+(e.r?'ครั้ง':'วินาที')+'</span></div><p class="wo-cue">'+E[5]+'</p></div>'+
       '<div class="stack"><button class="btn pri" id="woNext">'+(e.r?'✓ ทำครบแล้ว':'⏭ ข้าม')+'</button><button class="btn ghost" id="woBack"'+(st.i?'':' disabled')+'>◀ ท่าก่อนหน้า</button><button class="btn ghost" id="woEnd">จบเซสชัน</button></div>'+
       (next?'<p class="pl-mute" style="text-align:center">ถัดไป: '+next.E[0]+'</p>':''), stop);
@@ -4265,7 +4265,7 @@ function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFra
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.12.06.1', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.12.06.2', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
