@@ -3954,9 +3954,6 @@ const PO={
   calfSt:[30,22,34,30,48,56,40,72,40,92,56,74,66,92,22,30,12,30,22,30,12,30],
   calfSt2:[26,24,30,32,46,56,36,72,40,92,56,74,66,92,20,32,10,32,20,32,10,32]
 };
-/* ---------- outlined body figures for the post-ride stretches ---------- */
-// 13 points in a 100×100 side view, facing right: head, shoulder, hip, kneeN, ankleN, toeN, kneeF, ankleF, toeF, elbowN, handN, elbowF, handF
-// (N = the leg/arm nearer the viewer, drawn on top; F = the far one, drawn lighter behind the body)
 const PB={
   hfStart:[46,30, 46,41, 46,68, 44,89,26,90,21,91, 64,66,65,89,72,91, 40,53,45,61, 52,53,49,61],
   hfHold: [50,33, 50,44, 52,72, 44,89,26,90,21,91, 70,68,67,90,74,91, 44,57,51,65, 55,57,54,65],
@@ -3977,35 +3974,70 @@ const PB={
   opA:    [50,12, 50,22, 50,50, 51,70,51,89,57,91, 49,70,49,89,55,91, 50,36,50,49, 51,36,51,49],
   opB:    [52,12, 51,22, 50,50, 51,70,51,89,57,91, 49,70,49,89,55,91, 40,33,31,44, 41,34,32,45]
 };
-// draws thick strokes in two passes (dark outline, then light fill) so the joints merge into one clean silhouette
-function bodyFig(p,hl,prop){ hl=hl||[]; const P=i=>[p[i*2],p[i*2+1]], f=n=>n.toFixed(1);
-  const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-  const H=P(0),S=P(1),Hp=P(2),mid=lerp(S,Hp,0.55);
-  const seg={thighN:[Hp,P(3),9.6,6.4],shinN:[P(3),P(4),6.6,4.2],footN:[P(4),P(5),4,3],thighF:[Hp,P(6),9.2,6.2],shinF:[P(6),P(7),6.4,4],footF:[P(7),P(8),3.8,2.9],
-    uarmN:[S,P(9),5.6,4.4],farmN:[P(9),P(10),4.4,3.4],uarmF:[S,P(11),5.4,4.2],farmF:[P(11),P(12),4.2,3.2],torsoU:[S,mid,14,12],torsoL:[mid,Hp,12,11.4],neck:[S,lerp(S,H,0.6),5,4.6]};
-  // tapered capsule as a polygon so thighs and shins narrow toward the joint below
-  const cap=(a,b,w1,w2,grow)=>{ const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,r1=w1/2+grow,r2=w2/2+grow;
-    return '<path d="M'+f(a[0]+nx*r1)+' '+f(a[1]+ny*r1)+'L'+f(b[0]+nx*r2)+' '+f(b[1]+ny*r2)+'A'+f(r2)+' '+f(r2)+' 0 0 0 '+f(b[0]-nx*r2)+' '+f(b[1]-ny*r2)+'L'+f(a[0]-nx*r1)+' '+f(a[1]-ny*r1)+'A'+f(r1)+' '+f(r1)+' 0 0 0 '+f(a[0]+nx*r1)+' '+f(a[1]+ny*r1)+'Z"'; };
-  const part=(k,grow,fill)=>{ const s=seg[k]; return cap(s[0],s[1],s[2],s[3],grow)+' fill="'+fill+'"/>'; };
-  const red=(k,fill)=>{ const h=hl.find(x=>x.split(':')[0]===k); if(!h) return ''; const fr=+(h.split(':')[1]||1), s=seg[k], b=lerp(s[0],s[1],fr);
-    return cap(s[0],b,s[2]*0.82,s[2]*0.82-(s[2]-s[3])*fr*0.82,-0.2)+' fill="'+fill+'" opacity=".9"/>'; };
-  const far=['thighF','shinF','footF','uarmF','farmF'], body=['neck','torsoU','torsoL'], legsN=['thighN','shinN','footN'], armsN=['uarmN','farmN'];
+/* ---------- outlined, life-proportioned body figures (all exercises) ---------- */
+// Pose: 13 points in a 100×100 side view: head, shoulder, hip, kneeN, ankleN, toeN, kneeF, ankleF, toeF, elbowN, handN, elbowF, handF
+// (N = limb nearer the viewer, drawn on top; F = far limb, drawn lighter behind). Facing +1 = chest toward the right when standing.
+const PBF={ddA:-1,ddB:-1};
+// the older strength poses face left; these few lie on the back (or sit) and face up
+const PO_UP=['bridgeDn','bridgeUp','deadbug','deadbug2','fig4','fig4b','clam','clamOpen','hamSit','hamSit2'];
+// older 11-point strength poses → 13 points (adds toes; feet near the floor lie flat)
+function po13(name){ const q=PO[name]; if(!q) return null; if(PBF[name]==null) PBF[name]=PO_UP.includes(name)?1:-1; const pt=i=>[q[i*2],q[i*2+1]], f=PBF[name];
+  const toe=(k,a)=>{ const dx=a[0]-k[0], dy=a[1]-k[1], L=Math.hypot(dx,dy)||1; let tx=-f*(-dy/L), ty=-f*(dx/L);
+    if(a[1]>84&&ty<0.35){ tx=tx>=0?1:-1; ty=0.15; } return [a[0]+tx*5.4,a[1]+ty*5.4]; };
+  const k1=pt(3),a1=pt(4),k2=pt(5),a2=pt(6);
+  return [...pt(0),...pt(1),...pt(2),...k1,...a1,...toe(k1,a1),...k2,...a2,...toe(k2,a2),...pt(7),...pt(8),...pt(9),...pt(10)]; }
+function poseOf(name){ return PB[name]||(PB[name]=po13(name)); }
+function bodyFig(p,hl,prop,f){ hl=hl||[]; f=f||1; const P=i=>[p[i*2],p[i*2+1]], F=n=>n.toFixed(2), lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  // keep the lowest body edge on the floor line
+  const R=[5.5,4.5,5.4,3,2.1,1,3,2.1,1,2.4,1.9,2.4,1.9]; let low=-1e9; for(let i=0;i<13;i++) low=Math.max(low,p[i*2+1]+R[i]);
+  const dy0=92.4-low; p=p.map((v,i)=>i%2?v+dy0:v);
+  const H=P(0),S=P(1),Hp=P(2);
+  // a limb outline from a to b; prof rows: [t, offset on the +n side, offset on the −n side]; +n = back of a limb, front of the torso
+  const shape=(a,b,prof,grow,t0,t1)=>{ t0=t0||0; t1=t1==null?1:t1; const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy*f,ny=ux*f;
+    const at=t=>{ let i=0; while(i<prof.length-2&&prof[i+1][0]<t) i++; const A=prof[i],B=prof[i+1],k=Math.min(1,Math.max(0,(t-A[0])/((B[0]-A[0])||1))),s=k*k*(3-2*k); return [A[1]+(B[1]-A[1])*s+grow,A[2]+(B[2]-A[2])*s+grow]; };
+    const N=10, sa=[], sb=[]; for(let i=0;i<=N;i++){ const t=t0+(t1-t0)*i/N, w=at(t), cx=a[0]+ux*L*t, cy=a[1]+uy*L*t; sa.push([cx+nx*w[0],cy+ny*w[0]]); sb.push([cx-nx*w[1],cy-ny*w[1]]); }
+    const we=at(t1), ws=at(t0), re=(we[0]+we[1])/2, rs=(ws[0]+ws[1])/2, sw=f>0?0:1;
+    return 'M'+sa.map(q=>F(q[0])+' '+F(q[1])).join('L')+'A'+F(re)+' '+F(re)+' 0 0 '+sw+' '+F(sb[N][0])+' '+F(sb[N][1])+'L'+sb.slice().reverse().map(q=>F(q[0])+' '+F(q[1])).join('L')+'A'+F(rs)+' '+F(rs)+' 0 0 '+sw+' '+F(sa[0][0])+' '+F(sa[0][1])+'Z'; };
+  const toeDir=(a,t)=>{ const dx=t[0]-a[0],dy=t[1]-a[1],L=Math.hypot(dx,dy)||1; return [dx/L,dy/L]; };
+  const heel=(a,t)=>{ const d=toeDir(a,t); return [a[0]-d[0]*1.8,a[1]-d[1]*1.8]; };
+  const PR={ thigh:[[0,5.1,4.7],[.25,5.0,5.1],[.62,3.9,4.2],[1,2.9,2.9]], shin:[[0,2.9,2.7],[.25,3.7,2.5],[.6,2.5,2.1],[1,1.7,1.8]],
+    foot:[[0,1.6,1.7],[.55,1.25,1.4],[1,.9,.9]], uarm:[[0,2.7,2.9],[.35,2.6,2.6],[1,1.9,1.9]], farm:[[0,1.9,2.1],[.3,2.1,1.9],[1,1.3,1.3]],
+    torso:[[0,4.0,5.3],[.13,4.3,5.6],[.36,4.4,4.0],[.56,4.8,4.4],[.76,5.8,5.0],[.9,5.3,5.0],[1,3.7,4.2]], neck:[[0,1.9,1.9],[1,1.7,1.7]] };
+  const parts={ torso:[Hp,S,PR.torso], neck:[S,lerp(S,H,0.62),PR.neck],
+    thighN:[Hp,P(3),PR.thigh], shinN:[P(3),P(4),PR.shin], footN:[heel(P(4),P(5)),P(5),PR.foot],
+    thighF:[Hp,P(6),PR.thigh], shinF:[P(6),P(7),PR.shin], footF:[heel(P(7),P(8)),P(8),PR.foot],
+    uarmN:[S,P(9),PR.uarm], farmN:[P(9),P(10),PR.farm], uarmF:[S,P(11),PR.uarm], farmF:[P(11),P(12),PR.farm] };
+  const path=(k,grow,fill,extra)=>{ const q=parts[k]; return '<path d="'+shape(q[0],q[1],q[2],grow)+'" fill="'+fill+'"'+(extra||'')+'/>'; };
+  const head=(grow,fill)=>{ const ax=H[0]-S[0],ay=H[1]-S[1],ang=Math.atan2(ay,ax)*180/Math.PI+90; return '<ellipse cx="'+F(H[0])+'" cy="'+F(H[1])+'" rx="'+F(4.3+grow)+'" ry="'+F(5.3+grow)+'" transform="rotate('+F(ang)+' '+F(H[0])+' '+F(H[1])+')" fill="'+fill+'"/>'; };
+  const hand=(e,h,grow,fill)=>{ const d=toeDir(e,h), c=[h[0]+d[0]*1.4,h[1]+d[1]*1.4], ang=Math.atan2(d[1],d[0])*180/Math.PI; return '<ellipse cx="'+F(c[0])+'" cy="'+F(c[1])+'" rx="'+F(2.3+grow)+'" ry="'+F(1.5+grow)+'" transform="rotate('+F(ang)+' '+F(c[0])+' '+F(c[1])+')" fill="'+fill+'"/>'; };
+  const red=(k,col)=>{ const h=hl.find(x=>x.split(':')[0]===k); if(!h||!parts[k]) return ''; const q=parts[k], fr=+(h.split(':')[1]||1);
+    return '<path d="'+shape(q[0],q[1],q[2],-0.75,0.04,Math.min(0.96,fr))+'" fill="'+col+'" opacity=".88"/>'; };
+  const line=(a,b,w)=>'<path d="M'+F(a[0])+' '+F(a[1])+'L'+F(b[0])+' '+F(b[1])+'" stroke="#9aa1ab" stroke-width="'+(w||.5)+'" stroke-linecap="round" fill="none"/>';
+  const off=(a,b,t,s)=>{ const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1; return [a[0]+dx*t+(-dy/L)*f*s,a[1]+dy*t+(dx/L)*f*s]; };
+  const OUT='#3f4752', FAR_OUT='#a3abb5', W=0.85;
   let o='<line x1="2" x2="98" y1="92.6" y2="92.6" stroke="#c4cad0" stroke-width="1"/>';
   if(prop==='wall') o+='<rect x="83" y="2" width="4" height="90.6" fill="#e5e7eb" stroke="#9ca3af" stroke-width=".6"/>';
-  const layer=(ks,line,fill,redc)=>ks.map(k=>'<path'+part(k,0.9,line).slice(5)).join('')+ks.map(k=>'<path'+part(k,0,fill).slice(5)).join('')+ks.map(k=>red(k,redc)).join('');
-  o+=layer(far,'#9aa3ad','#eceef1','#f3a3a3');
-  // body + near leg share one outline pass so the hip reads as one shape
-  o+=[...body,...legsN].map(k=>'<path'+part(k,0.9,'#4b5563').slice(5)).join('')+'<circle cx="'+f(H[0])+'" cy="'+f(H[1])+'" r="6.6" fill="#4b5563"/>';
-  o+=[...body,...legsN].map(k=>'<path'+part(k,0,'#fff').slice(5)).join('')+'<circle cx="'+f(H[0])+'" cy="'+f(H[1])+'" r="5.7" fill="#fff"/>';
-  o+=[...body,...legsN].map(k=>red(k,'#ef4444')).join('');
-  if(hl.includes('glute')) o+='<circle cx="'+f(Hp[0])+'" cy="'+f(Hp[1])+'" r="4.6" fill="#ef4444" opacity=".9"/>';
-  // a few drawn lines for muscle shape, like an illustrated chart
-  const ln=(a,b)=>'<line x1="'+f(a[0])+'" y1="'+f(a[1])+'" x2="'+f(b[0])+'" y2="'+f(b[1])+'" stroke="#9ca3af" stroke-width=".55" stroke-linecap="round"/>';
-  o+=ln(lerp(Hp,P(3),0.25),lerp(Hp,P(3),0.8))+ln(lerp(P(3),P(4),0.15),lerp(P(3),P(4),0.55))+ln(lerp(S,Hp,0.15),lerp(S,Hp,0.45));
-  o+=layer(armsN,'#4b5563','#fff','#ef4444');
-  if(prop==='strap') o+='<line x1="'+f(P(10)[0])+'" y1="'+f(P(10)[1])+'" x2="'+f(P(5)[0])+'" y2="'+f(P(5)[1])+'" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/><line x1="'+f(P(12)[0])+'" y1="'+f(P(12)[1])+'" x2="'+f(P(5)[0])+'" y2="'+f(P(5)[1])+'" stroke="#f59e0b" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>';
-  const hand=i=>'<circle cx="'+f(P(i)[0])+'" cy="'+f(P(i)[1])+'" r="2.2" fill="#fff" stroke="#4b5563" stroke-width=".9"/>';
-  return o+hand(10); }
+  // far limbs
+  ['thighF','shinF','footF','uarmF','farmF'].forEach(k=>o+=path(k,W,FAR_OUT)); o+=hand(P(11),P(12),W,FAR_OUT);
+  ['thighF','shinF','footF','uarmF','farmF'].forEach(k=>o+=path(k,0,'#eef0f2')); o+=hand(P(11),P(12),0,'#eef0f2');
+  ['thighF','shinF'].forEach(k=>o+=red(k,'#f4a5a5'));
+  // body and near leg: one outline pass, then one fill pass, so the hip and shoulder read as one shape
+  const core=['neck','torso','thighN','shinN','footN'];
+  core.forEach(k=>o+=path(k,W,OUT)); o+=head(W,OUT); core.forEach(k=>o+=path(k,0,'#fff')); o+=head(0,'#fff');
+  ['torso','thighN','shinN'].forEach(k=>o+=red(k,'#ef4444'));
+  if(hl.includes('glute')){ const g=off(Hp,S,0.14,-3.2); o+='<ellipse cx="'+F(g[0])+'" cy="'+F(g[1])+'" rx="3.6" ry="3.6" fill="#ef4444" opacity=".88"/>'; }
+  // drawn muscle lines: quad, knee, calf, shoulder blade, chest
+  o+=line(off(Hp,P(3),.22,-1.4),off(Hp,P(3),.8,-0.6))+line(off(P(3),P(4),.08,1.1),off(P(3),P(4),.5,1.4))+line(off(Hp,S,.62,1.2),off(Hp,S,.84,2.4),.45)+line(off(Hp,S,.18,-2.6),off(Hp,S,.42,-2.2),.45);
+  // near arm on top
+  ['uarmN','farmN'].forEach(k=>o+=path(k,W,OUT)); o+=hand(P(9),P(10),W,OUT); ['uarmN','farmN'].forEach(k=>o+=path(k,0,'#fff')); o+=hand(P(9),P(10),0,'#fff');
+  ['uarmN','farmN'].forEach(k=>o+=red(k,'#ef4444')); o+=line(off(S,P(9),.15,-1.2),off(S,P(9),.55,-1.4),.45);
+  if(prop==='strap'){ const t=P(5); o+='<path d="M'+F(P(10)[0])+' '+F(P(10)[1])+'L'+F(t[0])+' '+F(t[1])+'M'+F(P(12)[0])+' '+F(P(12)[1])+'L'+F(t[0])+' '+F(t[1])+'" stroke="#f59e0b" stroke-width="1.4" stroke-linecap="round"/>'; }
+  return o; }
+// muscle map + red parts for the strength moves, from their muscle groups
+const EXMM={legs:['quads','hams'],glutes:['glutes'],hips:['hipflex'],core:['abs'],back:['lowback','upback'],upper:['chest','shoulder']};
+const EXHL={legs:['thighN'],glutes:['glute'],hips:['thighN:0.4'],core:['torso:0.5'],back:['torso'],upper:['uarmN']};
+function exFig(E){ if(E[6]) return E[6]; const g=Object.keys(E[4]).filter(k=>E[4][k]>=2); const use=g.length?g:Object.keys(E[4]);
+  const mm=[], hl=[]; use.forEach(k=>{ (EXMM[k]||[]).forEach(x=>{ if(!mm.includes(x)) mm.push(x); }); (EXHL[k]||[]).forEach(x=>{ if(!hl.includes(x)) hl.push(x); }); }); return {mm,hl}; }
 // small front/back muscle map with the stretched muscles in red
 const MMAP={front:{chest:'15,22,4.6,3.2;25,22,4.6,3.2',shoulder:'9.4,18.5,2.6,3;30.6,18.5,2.6,3',abs:'20,32,4,6.4',hipflex:'16.2,43.5,2.6,3.2;23.8,43.5,2.6,3.2',quads:'15.6,54,3.3,8.4;24.4,54,3.3,8.4'},
   back:{upback:'20,23.5,8.2,5',lowback:'20,35,5,4',glutes:'16.3,44.5,4,4;23.7,44.5,4,4',hams:'15.6,56,3,8.2;24.4,56,3,8.2',calves:'15.2,71.5,2.6,6;24.8,71.5,2.6,6'}};
@@ -4056,7 +4088,7 @@ function woBuild(sid,min){ const S=WO_SESS[sid], stretch=sid==='C', sets=stretch
   S.cool.forEach(k=>list.push({k,sets:1,tag:'คูลดาวน์'}));
   const est=Math.round(list.reduce((a,x)=>{ const e=EX[x.k][2], per=(e.s||e.r*3)*(EX[x.k][3]?2:1); return a+x.sets*per+(x.sets-1)*(stretch?10:60)+20; },0)/60);
   return {list,est,sets}; }
-function poseSvg(name,cls,E){ const o=E&&E[6]||{}; return '<svg viewBox="0 0 100 100" class="'+(cls||'wo-fig')+'" aria-hidden="true">'+(PB[name]?bodyFig(PB[name],o.hl,o.prop):figPaths(PO[name]))+'</svg>'; }
+function poseSvg(name,cls,E){ const o=E?exFig(E):{}, q=poseOf(name); return '<svg viewBox="0 0 100 100" class="'+(cls||'wo-fig')+'" aria-hidden="true">'+bodyFig(q,o.hl,o.prop,PBF[name])+'</svg>'; }
 function figPaths(p){ const pt=i=>p[i*2].toFixed(1)+','+p[i*2+1].toFixed(1);
   const L=(a,b,c,w,col)=>'<polyline points="'+pt(a)+' '+pt(b)+(c!=null?' '+pt(c):'')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
   return '<line x1="2" x2="98" y1="93.5" y2="93.5" stroke="#cbd5d1" stroke-width="1.2"/>'+L(2,5,6,4.6,'#93c5fd')+L(1,9,10,4,'#93c5fd')+L(1,2,null,5,'#0f172a')+L(2,3,4,4.6,'#0e7490')+L(1,7,8,4,'#0e7490')+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="#0f172a"/>'; }
@@ -4090,17 +4122,17 @@ function woPlay(B){ const steps=[]; B.list.forEach(x=>{ const E=EX[x.k]; for(let
     const pr=Math.round(st.i/steps.length*100);
     fxOpen(fxTop(E[0],(S.x.sets>1?'เซ็ต '+S.s+'/'+S.x.sets:'')+(E[3]?(S.x.sets>1?' · ':'')+(S.side?'ข้างซ้าย':'ข้างขวา'):''))+
       '<div class="hr-prog" style="margin:0 0 10px"><i style="width:'+pr+'%"></i></div>'+
-      '<div class="pl-card wo-play"><svg viewBox="0 0 100 100" class="wo-big'+(PB[E[1][0]]?' body':'')+'" id="woFig" aria-label="ภาพท่า '+esc(E[0])+'"></svg>'+
-      (PB[E[1][0]]&&E[6]?'<div class="wo-2f"><div>'+poseSvg(E[1][0],'',E)+'<small>1 ท่าเริ่ม</small></div><span>→</span><div>'+poseSvg(E[1][1],'',E)+'<small>2 ค้างไว้</small></div><div class="wo-mm">'+muscleMap(E[6].mm||[])+'<small>'+(E[6].mm||[]).map(m=>MM_N[m]).join(' · ')+'</small></div></div>':'')+
+      '<div class="pl-card wo-play"><svg viewBox="0 0 100 100" class="wo-big body" id="woFig" aria-label="ภาพท่า '+esc(E[0])+'"></svg>'+
+      (exFig(E).mm?'<div class="wo-2f"><div>'+poseSvg(E[1][0],'',E)+'<small>1 ท่าเริ่ม</small></div><span>→</span><div>'+poseSvg(E[1][1],'',E)+'<small>2 ค้างไว้</small></div><div class="wo-mm">'+muscleMap(exFig(E).mm||[])+'<small>'+(exFig(E).mm||[]).map(m=>MM_N[m]).join(' · ')+'</small></div></div>':'')+
       '<div class="wo-cnt"><b id="woCnt">'+(e.r?e.r:e.s)+'</b><span>'+(e.r?'ครั้ง':'วินาที')+'</span></div><p class="wo-cue">'+E[5]+'</p></div>'+
       '<div class="stack"><button class="btn pri" id="woNext">'+(e.r?'✓ ทำครบแล้ว':'⏭ ข้าม')+'</button><button class="btn ghost" id="woBack"'+(st.i?'':' disabled')+'>◀ ท่าก่อนหน้า</button><button class="btn ghost" id="woEnd">จบเซสชัน</button></div>'+
       (next?'<p class="pl-mute" style="text-align:center">ถัดไป: '+next.E[0]+'</p>':''), stop);
     // animate between the two poses
     const a=PO[E[1][0]], b=PO[E[1][1]], fig=$('#woFig'), t0=performance.now(), per=e.r?2200:4000;
-    const isB=!!PB[E[1][0]], A=isB?PB[E[1][0]]:a, Bp=isB?PB[E[1][1]]:b, o6=E[6]||{}, ez=x=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,x))))/2;
+    const A=poseOf(E[1][0]), Bp=poseOf(E[1][1]), o6=exFig(E), fc=PBF[E[1][0]], hold=!!E[6]&&!!e.s, ez=x=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,x))))/2;
     // stretches ease in, hold still with a slow breath, then ease out; strength moves swing back and forth
-    const anim=now=>{ let f; if(isB&&e.s){ const u=((now-t0)%7000)/1000; f=u<2?ez(u/2):u<5.5?1-0.025*Math.sin((u-2)/3.5*Math.PI):1-ez((u-5.5)/1.5); } else f=(1-Math.cos(((now-t0)%per)/per*2*Math.PI))/2;
-      const p=A.map((v,i)=>v+(Bp[i]-v)*f); if(fig) fig.innerHTML=isB?bodyFig(p,o6.hl,o6.prop):figPaths(p); st.raf=requestAnimationFrame(anim); }; st.raf=requestAnimationFrame(anim);
+    const anim=now=>{ let f; if(hold){ const u=((now-t0)%7000)/1000; f=u<2?ez(u/2):u<5.5?1-0.025*Math.sin((u-2)/3.5*Math.PI):1-ez((u-5.5)/1.5); } else f=(1-Math.cos(((now-t0)%per)/per*2*Math.PI))/2;
+      const p=A.map((v,i)=>v+(Bp[i]-v)*f); if(fig) fig.innerHTML=bodyFig(p,o6.hl,o6.prop,fc); st.raf=requestAnimationFrame(anim); }; st.raf=requestAnimationFrame(anim);
     say(E[0]+(E[3]?(S.side?' ข้างซ้าย':' ข้างขวา'):'')+(e.r?' '+e.r+' ครั้ง':' '+e.s+' วินาที'));
     if(e.s){ let left=e.s; st.timer=setInterval(()=>{ left--; const c=$('#woCnt'); if(c) c.textContent=Math.max(0,left); if(left===3) say('สาม'); if(left<=0){ clearInterval(st.timer); st.done++; st.i++; restOr(); } },1000); }
     $('#woNext').onclick=()=>{ st.done++; st.i++; restOr(); };
