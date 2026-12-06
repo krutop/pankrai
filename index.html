@@ -4299,7 +4299,7 @@ function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFra
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.12.06.6', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.12.06.7', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -5201,28 +5201,33 @@ async function paintTrackMap(g,W,MH,segs,o){ o=o||{};
   const pts=[]; segs.forEach(s=>s.forEach(p=>pts.push(p))); if(pts.length<2) return null;
   let mnLa=90,mxLa=-90,mnLo=180,mxLo=-180; pts.forEach(p=>{ mnLa=Math.min(mnLa,p[0]); mxLa=Math.max(mxLa,p[0]); mnLo=Math.min(mnLo,p[1]); mxLo=Math.max(mxLo,p[1]); });
   let z=17; for(;z>3;z--){ const a=imgProj(mxLa,mnLo,z), b=imgProj(mnLa,mxLo,z); if(b[0]-a[0]<=W-200&&b[1]-a[1]<=MH-220) break; }
-  const a=imgProj(mxLa,mnLo,z), b=imgProj(mnLa,mxLo,z); const cx=(a[0]+b[0])/2, cy=(a[1]+b[1])/2+20; const ox=cx-W/2, oy=cy-MH/2;
+  const a0=imgProj(mxLa,mnLo,z), b0=imgProj(mnLa,mxLo,z);
+  // o.fill: scale the tiles up (at most ×1.9) so the route fills the box instead of stopping at a whole zoom level
+  const K=o.fill?Math.max(1,Math.min(1.9,(W-200)/Math.max(1,b0[0]-a0[0]),(MH-220)/Math.max(1,b0[1]-a0[1]))):1, TS=256*K;
+  const a=[a0[0]*K,a0[1]*K], b=[b0[0]*K,b0[1]*K]; const cx=(a[0]+b[0])/2, cy=(a[1]+b[1])/2+20; const ox=cx-W/2, oy=cy-MH/2;
   const jobs=[]; const n=Math.pow(2,z);
-  for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+W)/256);tx++) for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+MH)/256);ty++){
+  for(let tx=Math.floor(ox/TS);tx<=Math.floor((ox+W)/TS);tx++) for(let ty=Math.floor(oy/TS);ty<=Math.floor((oy+MH)/TS);ty++){
     if(ty<0||ty>=n) continue; const wx=((tx%n)+n)%n;
-    jobs.push(loadTile('https://tile.openstreetmap.org/'+z+'/'+wx+'/'+ty+'.png').then(im=>({im,x:tx*256-ox,y:ty*256-oy}))); }
+    jobs.push(loadTile('https://tile.openstreetmap.org/'+z+'/'+wx+'/'+ty+'.png').then(im=>({im,x:tx*TS-ox,y:ty*TS-oy}))); }
   const tiles=await Promise.all(jobs); let tilesUsed=false;
   g.save(); g.beginPath(); g.rect(0,0,W,MH); g.clip();
-  try{ g.filter='grayscale(0.75) brightness(1.04) contrast(0.92)'; }catch(e){}
-  tiles.forEach(t=>{ if(t.im){ g.drawImage(t.im,t.x,t.y,256,256); tilesUsed=true; } });
+  try{ g.filter=o.dark?'invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.45)':'grayscale(0.75) brightness(1.04) contrast(0.92)'; }catch(e){}
+  tiles.forEach(t=>{ if(t.im){ g.drawImage(t.im,t.x,t.y,TS+0.5,TS+0.5); tilesUsed=true; } });
   try{ g.filter='none'; }catch(e){}
-  g.fillStyle='rgba(255,255,255,'+(o.multi?0.22:0.12)+')'; g.fillRect(0,0,W,MH);
+  g.fillStyle=o.dark?'rgba(0,0,0,.18)':'rgba(255,255,255,'+(o.multi?0.22:0.12)+')'; g.fillRect(0,0,W,MH);
+  if(o.onProj) o.onProj((la,lo)=>{ const q=imgProj(la,lo,z); return [q[0]*K-ox,q[1]*K-oy]; });
   if(o.squares&&o.squares.size){ const k=Math.pow(2,z-EXP_Z)*256;
     g.fillStyle='rgba(124,58,237,0.16)'; g.strokeStyle='rgba(124,58,237,0.45)'; g.lineWidth=1.5;
     o.squares.forEach(key=>{ const q=key.split('/'); const x=+q[0]*k-ox, y=+q[1]*k-oy; if(x>W||y>MH||x+k<0||y+k<0) return; g.fillRect(x,y,k,k); g.strokeRect(x+.75,y+.75,k-1.5,k-1.5); }); }
   g.lineJoin='round'; g.lineCap='round';
-  const path=s=>{ g.beginPath(); s.forEach((p,i)=>{ const q=imgProj(p[0],p[1],z); const x=q[0]-ox, y=q[1]-oy; if(i) g.lineTo(x,y); else g.moveTo(x,y); }); };
-  if(o.multi){
+  const path=s=>{ g.beginPath(); s.forEach((p,i)=>{ const q=imgProj(p[0],p[1],z); const x=q[0]*K-ox, y=q[1]*K-oy; if(i) g.lineTo(x,y); else g.moveTo(x,y); }); };
+  if(o.noLine){}
+  else if(o.multi){
     segs.forEach(s=>{ if(s.length<2) return; path(s); g.strokeStyle='rgba(217,72,15,0.5)'; g.lineWidth=7; g.stroke(); });
   } else {
     segs.forEach(s=>{ if(s.length<2) return; path(s); g.strokeStyle='#ffffff'; g.lineWidth=17; g.stroke(); });
     segs.forEach(s=>{ if(s.length<2) return; path(s); g.strokeStyle='#f97316'; g.lineWidth=9; g.stroke(); });
-    const dot=(p,col)=>{ const q=imgProj(p[0],p[1],z); g.beginPath(); g.arc(q[0]-ox,q[1]-oy,17,0,Math.PI*2); g.fillStyle='#fff'; g.fill(); g.beginPath(); g.arc(q[0]-ox,q[1]-oy,11,0,Math.PI*2); g.fillStyle=col; g.fill(); };
+    const dot=(p,col)=>{ const q=imgProj(p[0],p[1],z); g.beginPath(); g.arc(q[0]*K-ox,q[1]*K-oy,17,0,Math.PI*2); g.fillStyle='#fff'; g.fill(); g.beginPath(); g.arc(q[0]*K-ox,q[1]*K-oy,11,0,Math.PI*2); g.fillStyle=col; g.fill(); };
     dot(pts[0],'#16a34a'); dot(pts[pts.length-1],'#e5484d');
   }
   g.restore(); return tilesUsed;
@@ -5315,7 +5320,9 @@ const SH_T=[ // id, label, w, h, transparent?, needs photo?
   ['q-min','มินิมอลขาว',1080,1080,0,0], ['q-grid','ตาราง 6 สถิติ',1080,1080,0,0], ['q-polaroid','โพลารอยด์',1080,1080,0,1],
   ['l-map','แนวนอน: แผนที่ + สถิติ',1920,1080,0,0], ['l-photo','แนวนอน: รูปถ่าย + สถิติ',1920,1080,0,1], ['l-elev','แนวนอน: กราฟความสูง',1920,1080,0,0], ['l-cover','ภาพปกเฟซบุ๊ก',1640,624,0,0],
   ['l-strip','พื้นใสแนวนอน: แถบสถิติสำหรับวิดีโอ',1920,1080,1,0], ['s-gauge','สติกเกอร์: หน้าปัดความเร็ว',1080,1350,1,0], ['s-badge','สติกเกอร์: เหรียญระยะทาง',1080,1080,1,0],
-  ['s-elev','สติกเกอร์: กราฟความสูง',1080,1920,1,0], ['s-mini','สติกเกอร์: การ์ดมุมจอ',1080,1920,1,0]];
+  ['s-elev','สติกเกอร์: กราฟความสูง',1080,1920,1,0], ['s-mini','สติกเกอร์: การ์ดมุมจอ',1080,1920,1,0],
+  ['p-dark','แผนที่สีเข้ม + หมุดกิโล',1080,1920,0,0], ['p-speed','เส้นสีตามความเร็ว',1080,1920,0,0], ['p-charts','แผนภูมิ ความเร็ว/ความสูง/ชีพจร',1080,1920,0,0],
+  ['q-dark','แผนที่สีเข้ม (1:1)',1080,1080,0,0], ['l-dark','แนวนอน: แผนที่สีเข้ม + หมุดกิโล',1920,1080,0,0], ['s-kmroute','สติกเกอร์: เส้นทาง + หมุดกิโล',1080,1920,1,0]];
 // gallery groups: transparent, landscape, square, portrait
 function shCat(t){ return t[4]?'s':t[2]>t[3]*1.15?'l':Math.abs(t[2]-t[3])<10?'q':'p'; }
 const SH_CATS=[['all','ทั้งหมด'],['p','แนวตั้ง'],['l','แนวนอน'],['q','สี่เหลี่ยม'],['s','พื้นใส'],['ph','ใช้รูปถ่าย']];
@@ -5397,7 +5404,79 @@ function shBars(g,x,y,w,h,seed,col){ let v=0; for(const ch of String(seed)) v=(v
 async function shPhotoOrMap(g,photo,x,y,w,h,segs,hasTrk){ if(photo){ g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); shCover(g,photo,x,y,w,h); g.restore(); return 'photo'; }
   if(hasTrk){ g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.translate(x,y); g.fillStyle='#e7ebe8'; g.fillRect(0,0,w,h); await paintTrackMap(g,w,h,segs,{}); g.restore(); return 'map'; }
   const gr=g.createLinearGradient(x,y,x+w,y+h); gr.addColorStop(0,'#14705f'); gr.addColorStop(1,'#0b3b33'); g.fillStyle=gr; g.fillRect(x,y,w,h); return null; }
+// ---------- designs like the ride-detail page: dark map, km pins, speed colours, charts ----------
+// same fit as shProject, but returns the (lat,lng) → canvas function so pins can sit on the line
+function shProjFn(segs,box){ const P=(la,lo)=>imgProj(la,lo,20); let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+  segs.forEach(s=>s.forEach(p=>{ const q=P(p[0],p[1]); x0=Math.min(x0,q[0]); y0=Math.min(y0,q[1]); x1=Math.max(x1,q[0]); y1=Math.max(y1,q[1]); }));
+  const k=Math.min(box.w/Math.max(1,x1-x0),box.h/Math.max(1,y1-y0)), ox=box.x+(box.w-(x1-x0)*k)/2, oy=box.y+(box.h-(y1-y0)*k)/2;
+  return (la,lo)=>{ const q=P(la,lo); return [ox+(q[0]-x0)*k,oy+(q[1]-y0)*k]; }; }
+function shPathFn(g,segs,pj,col,w){ g.save(); g.lineJoin='round'; g.lineCap='round'; g.strokeStyle=col; g.lineWidth=w; segs.forEach(s=>{ if(s.length<2) return; g.beginPath(); s.forEach((p,i)=>{ const q=pj(p[0],p[1]); i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); }); g.stroke(); }); g.restore(); }
+function shSpeedLine(g,P,pj,w){ const vs=P.map(q=>q.v), lo=rdQuant(vs,0.08)||0, hi=rdQuant(vs,0.95)||1; g.save(); g.lineJoin='round'; g.lineCap='round'; g.lineWidth=w;
+  for(let i=1;i<P.length;i++){ const b=P[i]; if(b.first) continue; const a=P[i-1], qa=pj(a.la,a.lo), qb=pj(b.la,b.lo); g.strokeStyle=rdSpeedCol(b.v,lo,hi); g.beginPath(); g.moveTo(qa[0],qa[1]); g.lineTo(qb[0],qb[1]); g.stroke(); }
+  g.restore(); return {lo,hi}; }
+// grey teardrop pins with the kilometre number, like a map app
+function shKmPins(g,P,pj,sz){ const D=P[P.length-1].d, step=rdStep(D);
+  for(let x=step;x<D-step*0.3;x+=step){ const q=rdAt(P,x), c=pj(q.la,q.lo), r=sz/2, cx=c[0], cy=c[1]-sz*0.95;
+    g.save(); g.shadowColor='rgba(0,0,0,.4)'; g.shadowBlur=6; g.fillStyle='#4b5563'; g.strokeStyle='#fff'; g.lineWidth=Math.max(2,sz*0.09);
+    g.beginPath(); g.arc(cx,cy,r,Math.PI*0.75,Math.PI*2.25); g.lineTo(cx,c[1]); g.closePath(); g.fill(); g.shadowBlur=0; g.stroke();
+    g.fillStyle='#fff'; g.font='700 '+Math.round(sz*0.46)+'px '+FONT; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(x/1000),cx,cy+1); g.restore(); } }
+function shStartPin(g,P,pj,sz){ const a=pj(P[0].la,P[0].lo), e=P[P.length-1], b=pj(e.la,e.lo);
+  g.save(); g.fillStyle='#e5484d'; g.strokeStyle='#fff'; g.lineWidth=sz*0.12; g.beginPath(); g.arc(b[0],b[1],sz*0.32,0,7); g.fill(); g.stroke();
+  g.shadowColor='rgba(0,0,0,.4)'; g.shadowBlur=6; g.fillStyle='#22c55e'; g.beginPath(); g.arc(a[0],a[1]-sz*0.6,sz*0.6,Math.PI*0.75,Math.PI*2.25); g.lineTo(a[0],a[1]); g.closePath(); g.fill(); g.shadowBlur=0; g.lineWidth=sz*0.1; g.stroke();
+  g.font=Math.round(sz*0.62)+'px '+FONT; g.textAlign='center'; g.textBaseline='middle'; g.fillText('🚴',a[0],a[1]-sz*0.62); g.restore(); }
+// dark map in a box; returns the projector (or null without a track)
+async function shDarkMap(g,x,y,w,h,segs,hasTrk){ g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.translate(x,y); g.fillStyle='#1f2326'; g.fillRect(0,0,w,h); let pj=null, used=null;
+  if(hasTrk){ used=await paintTrackMap(g,w,h,segs,{dark:true,noLine:true,fill:true,onProj:f=>{ pj=(la,lo)=>{ const q=f(la,lo); return [q[0]+x,q[1]+y]; }; }}); }
+  g.restore(); return {pj,used}; }
+function shBigDist(g,s,x,y,sz,col){ g.save(); g.font='300 '+sz+'px '+FONT; const w=g.measureText(s.dist).width; g.restore(); shText(g,s.dist,x,y,sz,{w:300,c:col||'#fff',sh:false}); shText(g,'กม.',x+w+12,y,Math.round(sz*0.3),{w:500,c:'rgba(255,255,255,.75)',sh:false}); }
+function shDateLong(r){ const d=new Date(r.start); return d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})+' เวลา '+pad(d.getHours())+':'+pad(d.getMinutes())+' น.'; }
+function shK3(g,s,x,y,w,sz){ const c=[['ระยะเวลา',s.hms,''],['ความเร็วเฉลี่ย',s.avg,'กม./ชม.'],s.hr?['ชีพจรเฉลี่ย',s.hr,'bpm']:['เผาผลาญ (ประมาณ)',s.kcal,'kcal']];
+  c.forEach((q,i)=>{ const cx=x+i*w/3; shText(g,q[0],cx,y,Math.round(sz*0.42),{w:400,c:'rgba(255,255,255,.6)',sh:false}); shText(g,q[1],cx,y+sz*1.15,sz,{w:400,c:'#fff',sh:false,max:w/3-20});
+    if(q[2]){ g.save(); g.font='400 '+sz+'px '+FONT; const tw=Math.min(g.measureText(q[1]).width,w/3-20); g.restore(); shText(g,q[2],cx+tw+8,y+sz*1.15,Math.round(sz*0.4),{w:400,c:'rgba(255,255,255,.6)',sh:false}); } }); }
+async function shDrawDetail(id,g,W,H,r,segs,s,hasTrk){ const name=r.name||'การปั่น', P=hasTrk?rdPts(segs):null, osm=used=>{ if(used) shText(g,'แผนที่ © OpenStreetMap',W-24,20+18,20,{w:400,a:'right',c:'rgba(255,255,255,.6)',sh:false}); };
+  if(id==='p-dark'||id==='p-speed'){ g.fillStyle='#0b0d0e'; g.fillRect(0,0,W,H); const MY=150, MH=1150;
+    shText(g,name,60,100,52,{w:700,max:W-320,sh:false}); shBrand(g,W-60,100,40,'#f97316','right');
+    const m=await shDarkMap(g,0,MY,W,MH,segs,hasTrk); if(m.pj&&P){ if(id==='p-speed'){ const sp=shSpeedLine(g,P,m.pj,12); shStartPin(g,P,m.pj,46);
+        const lx=60, ly=MY+MH-60, lw=W-120; const gr=g.createLinearGradient(lx,0,lx+lw,0); RD_SP.forEach((c,i)=>gr.addColorStop(i/(RD_SP.length-1),c)); g.fillStyle='rgba(0,0,0,.55)'; rrect(g,lx-20,ly-70,lw+40,110,20); g.fill();
+        g.fillStyle=gr; rrect(g,lx+90,ly-22,lw-260,16,8); g.fill(); shText(g,sp.lo.toFixed(0),lx+70,ly-6,28,{a:'right',w:600,sh:false}); shText(g,sp.hi.toFixed(0)+' กม./ชม.',lx+lw-150,ly-6,28,{w:600,sh:false}); shText(g,'สีตามความเร็ว',lx,ly-36,24,{w:500,c:'rgba(255,255,255,.7)',sh:false}); }
+      else { shPathFn(g,segs,m.pj,'#ffffff',16); shPathFn(g,segs,m.pj,'#22b8e6',10); shKmPins(g,P,m.pj,58); shStartPin(g,P,m.pj,50); } }
+    else if(!hasTrk) shText(g,'ทริปนี้ไม่มีข้อมูลเส้นทาง',W/2,MY+MH/2,40,{a:'center',c:'rgba(255,255,255,.7)',sh:false});
+    if(m.used) shText(g,'แผนที่ © OpenStreetMap',W-24,MY+MH-14,20,{w:400,a:'right',c:'rgba(255,255,255,.55)',sh:false});
+    shBigDist(g,s,60,MY+MH+200,180); g.fillStyle='#f97316'; rrect(g,W-400,MY+MH+90,340,84,42); g.fill(); shText(g,id==='p-speed'?'ความเร็วตลอดทาง':'ปั่นไกล '+s.short,W-230,MY+MH+145,32,{a:'center',w:700,sh:false});
+    shText(g,shDateLong(r),60,MY+MH+280,36,{w:400,c:'rgba(255,255,255,.65)',sh:false}); shK3(g,s,60,MY+MH+390,W-120,62); return true; }
+  if(id==='q-dark'){ const m=await shDarkMap(g,0,0,W,H,segs,hasTrk); if(m.pj&&P){ shPathFn(g,segs,m.pj,'#fff',14); shPathFn(g,segs,m.pj,'#22b8e6',9); shKmPins(g,P,m.pj,50); shStartPin(g,P,m.pj,44); }
+    shGrad(g,H-430,H,0,.92,W); shGrad(g,0,170,.6,0,W); shText(g,name,50,90,44,{w:700,max:W-340}); shBrand(g,W-50,90,36,'#f97316','right');
+    shBigDist(g,s,50,H-200,130); shText(g,shDateLong(r),50,H-140,28,{w:400,c:'rgba(255,255,255,.7)',sh:false});
+    shText(g,'⏱ '+s.hms+'   ⚡ '+s.avg+' กม./ชม.   '+(s.hr?'❤ '+s.hr+' bpm':'🔥 '+s.kcal+' kcal'),50,H-70,32,{w:500,sh:false,max:W-100}); return true; }
+  if(id==='l-dark'){ const MW=1240, m=await shDarkMap(g,0,0,MW,H,segs,hasTrk); if(m.pj&&P){ shPathFn(g,segs,m.pj,'#fff',14); shPathFn(g,segs,m.pj,'#22b8e6',9); shKmPins(g,P,m.pj,54); shStartPin(g,P,m.pj,46); }
+    g.fillStyle='#0b0d0e'; g.fillRect(MW,0,W-MW,H); const x=MW+60; shBrand(g,x,110,40,'#f97316','left'); shText(g,name,x,210,48,{w:700,max:W-MW-120,sh:false});
+    shBigDist(g,s,x,440,170); shText(g,shDateLong(r),x,510,30,{w:400,c:'rgba(255,255,255,.65)',sh:false,max:W-MW-120});
+    [['ระยะเวลา',s.hms],['ความเร็วเฉลี่ย',s.avg+' กม./ชม.'],['ไต่ระดับ',s.gain+' ม.'],s.hr?['ชีพจรเฉลี่ย',s.hr+' bpm']:['เผาผลาญ (ประมาณ)',s.kcal+' kcal']].forEach((q,i)=>{ const yy=640+i*105; shText(g,q[0],x,yy,26,{w:400,c:'rgba(255,255,255,.6)',sh:false}); shText(g,q[1],x,yy+50,44,{w:500,sh:false}); });
+    if(m.used) shText(g,'แผนที่ © OpenStreetMap',MW-20,H-16,20,{w:400,a:'right',c:'rgba(255,255,255,.55)',sh:false}); return true; }
+  if(id==='p-charts'){ g.fillStyle='#0b0d0e'; g.fillRect(0,0,W,H); shBrand(g,60,110,42,'#f97316','left'); shText(g,s.short,W-60,110,30,{a:'right',w:500,c:'rgba(255,255,255,.7)',sh:false});
+    shText(g,name,60,200,56,{w:700,max:W-120,sh:false}); shText(g,s.dist+' กม. · '+s.hms+' · เฉลี่ย '+s.avg+' กม./ชม.',60,260,32,{w:400,c:'rgba(255,255,255,.7)',sh:false,max:W-120});
+    const defs=[['v','ความเร็ว','กม./ชม.','#f97316'],['a','ความสูง','ม.','#2dd4bf'],['hr','ชีพจร','bpm','#fb7185'],['cad','รอบขา','rpm','#a78bfa']]; let y=340, n=0;
+    if(P) for(const [k,lab,u,c] of defs){ const q=P.filter(p=>p[k]!=null); if(q.length<6||n>=3) continue; n++;
+      let mn=Infinity,mx=-Infinity,sum=0; q.forEach(p=>{ mn=Math.min(mn,p[k]); mx=Math.max(mx,p[k]); sum+=p[k]; }); const top=mx; if(k==='v'){ mn=0; mx=Math.min(mx,(rdQuant(q.map(p=>p.v),0.95)||mx)*1.25); }
+      const x0=110, x1=W-60, y0=y+70, y1=y+380, D=P[P.length-1].d, span=(mx-mn)||1, X=d=>x0+d/D*(x1-x0), Y=v=>y1-(Math.min(v,mx)-mn)/span*(y1-y0);
+      shText(g,lab,60,y+30,38,{w:700,sh:false}); shText(g,'เฉลี่ย '+(sum/q.length).toFixed(k==='v'?1:0)+' · สูงสุด '+(k==='v'?top.toFixed(1):Math.round(top))+' '+u,W-60,y+30,28,{a:'right',w:400,c:'rgba(255,255,255,.7)',sh:false});
+      g.save(); g.strokeStyle='rgba(255,255,255,.12)'; g.lineWidth=2; [0,0.5,1].forEach(f=>{ const yy=y1-f*(y1-y0); g.beginPath(); g.moveTo(x0,yy); g.lineTo(x1,yy); g.stroke(); shText(g,String(Math.round(mn+span*f)),x0-14,yy+9,22,{a:'right',w:400,c:'rgba(255,255,255,.5)',sh:false}); }); g.restore();
+      g.save(); g.beginPath(); q.forEach((p,i)=>i?g.lineTo(X(p.d),Y(p[k])):g.moveTo(X(p.d),Y(p[k]))); g.lineTo(X(q[q.length-1].d),y1); g.lineTo(X(q[0].d),y1); g.closePath(); const gr=g.createLinearGradient(0,y0,0,y1); gr.addColorStop(0,c+'88'); gr.addColorStop(1,c+'08'); g.fillStyle=gr; g.fill();
+      g.beginPath(); q.forEach((p,i)=>i?g.lineTo(X(p.d),Y(p[k])):g.moveTo(X(p.d),Y(p[k]))); g.strokeStyle=c; g.lineWidth=4; g.lineJoin='round'; g.stroke(); g.restore();
+      [0,0.5,1].forEach(f=>shText(g,(D/1000*f).toFixed(f?1:0)+(f===1?' กม.':''),x0+f*(x1-x0),y1+36,22,{a:f===0?'left':f===1?'right':'center',w:400,c:'rgba(255,255,255,.5)',sh:false})); y+=470; }
+    if(!n) shText(g,'ทริปนี้ไม่มีข้อมูลรายจุดพอจะทำกราฟ',W/2,H/2,38,{a:'center',c:'rgba(255,255,255,.7)',sh:false});
+    else if(n<3&&P){ let sp=rdSplits(P).filter(x=>x.sec>0).map(x=>(x.part||1)/x.sec*3600); if(sp.length>40){ const u=Math.ceil(sp.length/40), g2=[]; for(let i=0;i<sp.length;i+=u){ const a=sp.slice(i,i+u); g2.push(a.reduce((p,v)=>p+v,0)/a.length); } sp=g2; }
+      if(sp.length>1){ const mx=Math.max(...sp), best=sp.indexOf(mx), x0=110, x1=W-60, y0=y+80, y1=y+380, bw=(x1-x0)/sp.length;
+        shText(g,'ความเร็วรายกิโล',60,y+30,38,{w:700,sh:false}); shText(g,'เร็วสุด '+mx.toFixed(1)+' กม./ชม.',W-60,y+30,28,{a:'right',w:400,c:'rgba(255,255,255,.7)',sh:false});
+        sp.forEach((v,i)=>{ const h=(v/mx)*(y1-y0); g.fillStyle=i===best?'#f97316':'rgba(45,212,191,.8)'; rrect(g,x0+i*bw+bw*0.15,y1-h,bw*0.7,h,Math.min(8,bw*0.3)); g.fill(); });
+        shText(g,'กม. 1',x0,y1+36,22,{w:400,c:'rgba(255,255,255,.5)',sh:false}); shText(g,String(rdSplits(P).length),x1,y1+36,22,{a:'right',w:400,c:'rgba(255,255,255,.5)',sh:false}); } }
+    shK3(g,s,60,H-170,W-120,54); return true; }
+  if(id==='s-kmroute'){ if(!P){ shText(g,'ทริปนี้ไม่มีเส้นทาง',W/2,H/2,48,{a:'center'}); return true; } const pj=shProjFn(segs,{x:150,y:300,w:W-300,h:1150});
+    g.save(); g.shadowColor='rgba(0,0,0,.4)'; g.shadowBlur=12; shPathFn(g,segs,pj,'#fff',18); g.restore(); shPathFn(g,segs,pj,'#22b8e6',11); shKmPins(g,P,pj,60); shStartPin(g,P,pj,52);
+    shBigDist(g,s,80,H-200,150); shText(g,s.hms+' · '+s.avg+' กม./ชม.',80,H-120,40,{w:500}); shBrand(g,W-80,H-120,40,'#fff','right'); return true; }
+  return false; }
 async function shDrawMore(id,g,W,H,r,segs,photo,s,hasTrk){
+  if(await shDrawDetail(id,g,W,H,r,segs,s,hasTrk)) return true;
   const name=r.name||'การปั่น', osm=(t,x,y,col,a)=>{ if(t==='map') shText(g,'แผนที่ © OpenStreetMap',x,y,20,{w:400,a:a||'right',c:col||'rgba(255,255,255,.65)',sh:false}); };
   // ===== landscape =====
   if(id==='l-map'){ const MW=1180; const used=await shPhotoOrMap(g,null,0,0,MW,H,segs,hasTrk); if(used==='map') osm(used,MW-20,H-18,'rgba(0,0,0,.55)');
