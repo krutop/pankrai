@@ -4266,7 +4266,7 @@ function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFra
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.12.06.4', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.12.06.5', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -5179,7 +5179,15 @@ const SH_OR='#f97316', SH_W=1080;
 const SH_T=[ // id, label, w, h, transparent?, needs photo?
   ['card','การ์ดแผนที่',1080,1350,0,0], ['story','สตอรี่แผนที่',1080,1920,0,0], ['photo','รูปถ่าย + สถิติ',1080,1920,0,1], ['square','รูปสี่เหลี่ยม',1080,1080,0,1],
   ['poster','โปสเตอร์',1080,1920,0,0], ['s-ig','สติกเกอร์: ชื่อ + 3 ค่า (1:1)',1080,1080,1,0], ['s-ig916','สติกเกอร์: ชื่อ + 3 ค่า (สตอรี่)',1080,1920,1,0], ['s-side','สติกเกอร์: เส้นทาง + สถิติข้าง',1080,1920,1,0], ['s-list','สติกเกอร์: รายการ',1080,1920,1,0],
-  ['s-big','สติกเกอร์: ตัวเลขใหญ่',1080,1920,1,0], ['s-pills','สติกเกอร์: ป้ายเม็ดยา',1080,1920,1,0], ['s-route','สติกเกอร์: เส้นทาง + 3 ค่า',1080,1920,1,0], ['s-line','สติกเกอร์: เส้นทางอย่างเดียว',1080,1920,1,0]];
+  ['s-big','สติกเกอร์: ตัวเลขใหญ่',1080,1920,1,0], ['s-pills','สติกเกอร์: ป้ายเม็ดยา',1080,1920,1,0], ['s-route','สติกเกอร์: เส้นทาง + 3 ค่า',1080,1920,1,0], ['s-line','สติกเกอร์: เส้นทางอย่างเดียว',1080,1920,1,0],
+  ['p-neon','นีออนกลางคืน',1080,1920,0,0], ['p-ticket','ตั๋วทริป',1080,1920,0,0], ['p-receipt','ใบเสร็จการปั่น',1080,1920,0,0], ['p-splits','ความเร็วรายกิโล',1080,1920,0,0], ['p-mag','ปกนิตยสาร',1080,1920,0,1],
+  ['q-min','มินิมอลขาว',1080,1080,0,0], ['q-grid','ตาราง 6 สถิติ',1080,1080,0,0], ['q-polaroid','โพลารอยด์',1080,1080,0,1],
+  ['l-map','แนวนอน: แผนที่ + สถิติ',1920,1080,0,0], ['l-photo','แนวนอน: รูปถ่าย + สถิติ',1920,1080,0,1], ['l-elev','แนวนอน: กราฟความสูง',1920,1080,0,0], ['l-cover','ภาพปกเฟซบุ๊ก',1640,624,0,0],
+  ['l-strip','พื้นใสแนวนอน: แถบสถิติสำหรับวิดีโอ',1920,1080,1,0], ['s-gauge','สติกเกอร์: หน้าปัดความเร็ว',1080,1350,1,0], ['s-badge','สติกเกอร์: เหรียญระยะทาง',1080,1080,1,0],
+  ['s-elev','สติกเกอร์: กราฟความสูง',1080,1920,1,0], ['s-mini','สติกเกอร์: การ์ดมุมจอ',1080,1920,1,0]];
+// gallery groups: transparent, landscape, square, portrait
+function shCat(t){ return t[4]?'s':t[2]>t[3]*1.15?'l':Math.abs(t[2]-t[3])<10?'q':'p'; }
+const SH_CATS=[['all','ทั้งหมด'],['p','แนวตั้ง'],['l','แนวนอน'],['q','สี่เหลี่ยม'],['s','พื้นใส'],['ph','ใช้รูปถ่าย']];
 function shStats(r){ const dur=fmtDur(r.moving);
   const hm=Math.round(r.moving), hms=pad(Math.floor(hm/3600))+':'+pad(Math.floor(hm%3600/60))+':'+pad(hm%60);
   return {hms,dist:(r.dist/1000).toFixed(2), time:dur.replace(' นาที',' น.').replace(' วินาที',' วิ.'), clock:fmtClock(r.moving), avg:avgKmh(r.dist,r.moving).toFixed(1), max:(+r.max||0).toFixed(1),
@@ -5237,10 +5245,148 @@ async function shOverlayIG(g,W,H,r,s){
   if(sum>room){ const f=room/sum; vz=Math.floor(vz*f); uz=Math.floor(uz*f); iz=Math.floor(iz*f); gap=Math.floor(gap*f); wd=widths(); }
   vals.forEach((q,i)=>{ const vw=wd[i][0], tot=wd[i][2], x=i===0?mg:i===1?(W-tot)/2:W-mg-tot;
     shIcon(g,q[0],x,by-Math.round(6*k),iz); shText(g,q[1],x+iz+gap,by,vz,{w:600}); if(q[2]) shText(g,q[2],x+iz+gap+vw+gap*0.6,by,uz,{w:500}); }); }
+// ---------- more share designs: landscape, square, portrait and transparent ----------
+// distance/altitude/time along the track: [lat, lng, seconds from start, altitude, …]
+function shProf(segs){ const out=[]; let d=0, prev=null; segs.forEach(s=>s.forEach(p=>{ if(prev) d+=hav(prev[0],prev[1],p[0],p[1]); out.push({d:d/1000,a:p[3]!=null?p[3]:null,t:p[2]}); prev=p; })); return out; }
+function shElev(g,pr,x,y,w,h,o){ o=o||{}; const q=pr.filter(p=>p.a!=null); if(q.length<6) return null; const D=q[q.length-1].d||1; let a0=Infinity,a1=-Infinity; q.forEach(p=>{ a0=Math.min(a0,p.a); a1=Math.max(a1,p.a); }); const span=Math.max(20,a1-a0);
+  const X=p=>x+p.d/D*w, Y=p=>y+h-(p.a-a0)/span*h*0.88;
+  g.save(); if(o.fill){ g.beginPath(); g.moveTo(x,y+h); q.forEach(p=>g.lineTo(X(p),Y(p))); g.lineTo(x+w,y+h); g.closePath(); const gr=g.createLinearGradient(0,y,0,y+h); gr.addColorStop(0,o.fill); gr.addColorStop(1,o.fill2||'rgba(255,255,255,0)'); g.fillStyle=gr; g.fill(); }
+  g.beginPath(); q.forEach((p,i)=>i?g.lineTo(X(p),Y(p)):g.moveTo(X(p),Y(p))); g.strokeStyle=o.line||'#fff'; g.lineWidth=o.lw||5; g.lineJoin='round'; g.lineCap='round'; if(o.sh){ g.shadowColor='rgba(0,0,0,.4)'; g.shadowBlur=8; } g.stroke(); g.restore();
+  return {min:Math.round(a0),max:Math.round(a1),D}; }
+// moving seconds for each whole kilometre (pauses longer than 30 s are left out)
+function shSplits(segs){ const out=[]; let d=0, mv=0, mv0=0, next=1000; segs.forEach(s=>{ let prev=null; s.forEach(p=>{ if(prev&&p[2]!=null&&prev[2]!=null){ const dt=p[2]-prev[2]; d+=hav(prev[0],prev[1],p[0],p[1]); if(dt>0&&dt<=30) mv+=dt; while(d>=next){ out.push(mv-mv0); mv0=mv; next+=1000; } } prev=p; }); }); return out; }
+// Thai vowel and tone marks stay with their consonant when text is laid out one letter at a time
+function shGlyphs(t){ try{ if(Intl.Segmenter) return [...new Intl.Segmenter('th',{granularity:'grapheme'}).segment(t)].map(x=>x.segment); }catch(e){} return t.match(/.[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*/g)||[]; }
+function shTime(t){ const d=new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function shDots(g,x0,x1,y,col){ g.save(); g.fillStyle=col; for(let x=x0;x<x1;x+=14){ g.beginPath(); g.arc(x,y,2.4,0,7); g.fill(); } g.restore(); }
+function shEnds(g,lines,r0){ const f=lines[0]&&lines[0][0], l=lines[lines.length-1], e=l&&l[l.length-1]; if(!f||!e) return;
+  g.save(); g.fillStyle='#22c55e'; g.strokeStyle='#fff'; g.lineWidth=r0*0.45; g.beginPath(); g.arc(f[0],f[1],r0,0,7); g.fill(); g.stroke(); g.fillStyle='#ef4444'; g.beginPath(); g.arc(e[0],e[1],r0,0,7); g.fill(); g.stroke(); g.restore(); }
+// a barcode-like strip drawn from the ride id, purely decorative
+function shBars(g,x,y,w,h,seed,col){ let v=0; for(const ch of String(seed)) v=(v*31+ch.charCodeAt(0))>>>0; g.save(); g.fillStyle=col; let cx=x; while(cx<x+w){ v=(Math.imul(v,1103515245)+12345)>>>0; const bw=1+(v>>>16)%4; g.fillRect(cx,y,bw*2,h); cx+=bw*2+2+((v>>>8)%3)*2; } g.restore(); }
+async function shPhotoOrMap(g,photo,x,y,w,h,segs,hasTrk){ if(photo){ g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); shCover(g,photo,x,y,w,h); g.restore(); return 'photo'; }
+  if(hasTrk){ g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.translate(x,y); g.fillStyle='#e7ebe8'; g.fillRect(0,0,w,h); await paintTrackMap(g,w,h,segs,{}); g.restore(); return 'map'; }
+  const gr=g.createLinearGradient(x,y,x+w,y+h); gr.addColorStop(0,'#14705f'); gr.addColorStop(1,'#0b3b33'); g.fillStyle=gr; g.fillRect(x,y,w,h); return null; }
+async function shDrawMore(id,g,W,H,r,segs,photo,s,hasTrk){
+  const name=r.name||'การปั่น', osm=(t,x,y,col,a)=>{ if(t==='map') shText(g,'แผนที่ © OpenStreetMap',x,y,20,{w:400,a:a||'right',c:col||'rgba(255,255,255,.65)',sh:false}); };
+  // ===== landscape =====
+  if(id==='l-map'){ const MW=1180; const used=await shPhotoOrMap(g,null,0,0,MW,H,segs,hasTrk); if(used==='map') osm(used,MW-20,H-18,'rgba(0,0,0,.55)');
+    g.fillStyle='#0f1715'; g.fillRect(MW,0,W-MW,H); const x=MW+64, cw=(W-MW-128)/2;
+    if(!(await shAvatar(g,x,60,84))) shBrand(g,x,118,46,'#fff','left');
+    shText(g,name,x,250,62,{max:W-MW-128}); shText(g,s.date,x,305,30,{w:400,c:'rgba(255,255,255,.75)',max:W-MW-128});
+    shStatCols(g,[['ระยะทาง (กม.)',s.dist],['เวลาปั่น',s.clock]],x,430,cw,64);
+    shStatCols(g,[['เฉลี่ย (กม./ชม.)',s.avg],['สูงสุด (กม./ชม.)',s.max]],x,610,cw,56);
+    shStatCols(g,[['ไต่ระดับ (ม.)',s.gain],s.hr?['ชีพจรเฉลี่ย (bpm)',s.hr]:['แคลอรี่',s.kcal]],x,790,cw,56);
+    shBrand(g,W-64,H-60,44,SH_OR,'right'); return true; }
+  if(id==='l-photo'){ const used=await shPhotoOrMap(g,photo,0,0,W,H,segs,hasTrk); shGrad(g,0,220,.45,0,W); shGrad(g,H-520,H,0,.86,W);
+    await shAvatar(g,60,50,90); shBrand(g,W-60,112,48,'#fff','right');
+    shText(g,name,60,H-250,76,{max:W*0.55}); shText(g,s.date,60,H-190,32,{w:400,c:'rgba(255,255,255,.85)'});
+    shStatCols(g,[['ระยะทาง',s.dist+' กม.'],['เวลาปั่น',s.time],['เฉลี่ย',s.avg+' กม./ชม.'],['ไต่ระดับ',s.gain+' ม.']],60,H-95,(W-120)/4,54);
+    if(hasTrk&&used==='photo') shLine(g,shProject(segs,{x:W-360,y:H-560,w:290,h:250}),'#fff',7,true); osm(used,W-24,H-16); return true; }
+  if(id==='l-cover'){ const gr=g.createLinearGradient(0,0,W,H); gr.addColorStop(0,'#0b3b33'); gr.addColorStop(1,'#14705f'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+    g.save(); g.globalAlpha=0.07; g.strokeStyle='#fff'; g.lineWidth=2; for(let i=-H;i<W;i+=46){ g.beginPath(); g.moveTo(i,H); g.lineTo(i+H,0); g.stroke(); } g.restore();
+    if(hasTrk){ const L2=shProject(segs,{x:W-700,y:60,w:620,h:H-120}); shLine(g,L2,'rgba(249,115,22,.35)',26,false); shLine(g,L2,SH_OR,9,true); shEnds(g,L2,11); }
+    shBrand(g,70,110,46,'#fff','left');
+    g.save(); g.font='800 190px '+FONT; const dw=g.measureText(s.dist).width; g.restore(); shText(g,s.dist,64,370,190,{w:800}); shText(g,'กม.',64+dw+18,370,60,{w:700,c:SH_OR});
+    shText(g,name+' · '+s.short,70,450,40,{w:600,max:W-820}); shText(g,'⏱ '+s.time+'   ⛰ '+s.gain+' ม.   ⚡ '+s.avg+' กม./ชม.',70,520,34,{w:500,c:'rgba(255,255,255,.88)',max:W-820}); return true; }
+  if(id==='l-elev'){ g.fillStyle='#f6f7f5'; g.fillRect(0,0,W,H); const pr=shProf(segs);
+    shText(g,name,80,120,64,{c:'#17211e',sh:false,max:W-520}); shText(g,s.date,80,175,30,{w:400,c:'#5b6763',sh:false}); shBrand(g,W-80,120,46,'#14705f','right');
+    const ex=80, ey=250, ew=W-160, eh=520; g.fillStyle='#fff'; rrect(g,ex-20,ey-30,ew+40,eh+90,28); g.fill();
+    const e=shElev(g,pr,ex,ey,ew,eh,{fill:'rgba(20,112,95,.55)',fill2:'rgba(20,112,95,.04)',line:'#14705f',lw:6});
+    if(e){ shText(g,e.max+' ม.',ex,ey+10,26,{c:'#14705f',sh:false}); shText(g,e.min+' ม.',ex,ey+eh-14,26,{c:'#5b6763',sh:false});
+      for(let k=0;k<=4;k++){ const dx=ex+ew*k/4; shText(g,(e.D*k/4).toFixed(k?1:0)+' กม.',dx,ey+eh+44,24,{a:k===0?'left':k===4?'right':'center',w:500,c:'#5b6763',sh:false}); } }
+    else shText(g,'ทริปนี้ไม่มีข้อมูลความสูง',W/2,ey+eh/2,40,{a:'center',c:'#5b6763',sh:false});
+    shStatCols(g,[['ระยะทาง',s.dist+' กม.'],['ไต่ระดับ',s.gain+' ม.'],['เวลาปั่น',s.time],['เฉลี่ย',s.avg+' กม./ชม.']],80,H-150,(W-160)/4,58,{lc:'#5b6763',vc:'#17211e',sh:false}); return true; }
+  if(id==='l-strip'){ const y=H-210; if(hasTrk){ const L2=shProject(segs,{x:60,y:y-40,w:230,h:200}); shLine(g,L2,SH_OR,8,true); }
+    const cols=[['ระยะทาง',s.dist,'กม.'],['เวลาปั่น',s.clock,''],['เฉลี่ย',s.avg,'กม./ชม.'],['ไต่ระดับ',s.gain,'ม.']], x0=hasTrk?340:70, cw=(W-x0-60)/4;
+    cols.forEach((q,i)=>{ const x=x0+i*cw; shText(g,q[0],x,y+40,32,{w:600}); shText(g,q[1],x,y+120,76,{w:800}); if(q[2]){ g.save(); g.font='800 76px '+FONT; const w=g.measureText(q[1]).width; g.restore(); shText(g,q[2],x+w+10,y+120,30,{w:700,c:SH_OR}); } });
+    shBrand(g,W-60,y-40,40,'#fff','right'); return true; }
+  // ===== square =====
+  if(id==='q-min'){ g.fillStyle='#fbfbf9'; g.fillRect(0,0,W,H);
+    if(hasTrk){ const L2=shProject(segs,{x:170,y:110,w:W-340,h:560}); shLine(g,L2,'#17211e',9,false); shEnds(g,L2,10); } else shText(g,'🚴',W/2,420,160,{a:'center',sh:false});
+    g.fillStyle='#17211e'; g.fillRect(90,760,W-180,2);
+    [['ระยะทาง',s.dist+' กม.'],['เวลา',s.time],['ไต่ระดับ',s.gain+' ม.']].forEach((q,i)=>{ const cx=90+(W-180)/3*(i+0.5); shText(g,q[1],cx,860,52,{a:'center',c:'#17211e',sh:false,w:600,max:(W-180)/3-10}); shText(g,q[0],cx,905,26,{a:'center',c:'#7a8581',sh:false,w:400}); });
+    shText(g,name+' · '+s.short,W/2,1000,28,{a:'center',c:'#7a8581',sh:false,w:400,max:W-200}); shBrand(g,W/2,1052,30,'#9aa5a1','center'); return true; }
+  if(id==='q-grid'){ const gr=g.createLinearGradient(0,0,W,H); gr.addColorStop(0,'#f97316'); gr.addColorStop(1,'#db2777'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+    shBrand(g,70,110,42,'#fff','left'); shText(g,s.short,W-70,110,32,{a:'right',w:500}); shText(g,name,70,190,54,{max:W-140});
+    const cells=[['ระยะทาง',s.dist,'กม.'],['เวลาปั่น',s.clock,''],['เฉลี่ย',s.avg,'กม./ชม.'],['สูงสุด',s.max,'กม./ชม.'],['ไต่ระดับ',s.gain,'ม.'],s.hr?['ชีพจรเฉลี่ย',s.hr,'bpm']:['แคลอรี่',s.kcal,'kcal']];
+    const gx=70, gy=250, cw=(W-140-24)/2, ch=(H-gy-70-48)/3;
+    cells.forEach((q,i)=>{ const x=gx+(i%2)*(cw+24), y=gy+Math.floor(i/2)*(ch+24); g.fillStyle='rgba(255,255,255,.16)'; rrect(g,x,y,cw,ch,26); g.fill();
+      shText(g,q[0],x+30,y+56,30,{w:500,sh:false}); shText(g,q[1],x+30,y+ch-40,78,{w:800,sh:false,max:cw-120}); g.save(); g.font='800 78px '+FONT; const w=Math.min(g.measureText(q[1]).width,cw-120); g.restore(); if(q[2]) shText(g,q[2],x+40+w,y+ch-40,28,{w:600,sh:false}); }); return true; }
+  if(id==='q-polaroid'){ g.fillStyle='#efe6d8'; g.fillRect(0,0,W,H); g.save(); g.globalAlpha=0.05; for(let i=0;i<1800;i++){ g.fillStyle='#000'; g.fillRect(Math.random()*W,Math.random()*H,2,2); } g.restore();
+    g.save(); g.translate(W/2,H/2-10); g.rotate(-0.045); const pw=760, ph=900; g.shadowColor='rgba(0,0,0,.28)'; g.shadowBlur=30; g.shadowOffsetY=12; g.fillStyle='#fff'; g.fillRect(-pw/2,-ph/2,pw,ph); g.shadowColor='transparent';
+    await shPhotoOrMap(g,photo,-pw/2+40,-ph/2+40,pw-80,pw-80,segs,hasTrk);
+    g.font='italic 700 54px '+FONT; g.fillStyle='#2b2b2b'; g.textAlign='center'; g.fillText(fitText(g,name,pw-80),0,ph/2-120);
+    g.font='italic 500 34px '+FONT; g.fillStyle='#555'; g.fillText(s.dist+' กม. · '+s.time+' · '+s.short,0,ph/2-60); g.restore();
+    g.save(); g.translate(W/2,90); g.rotate(0.06); g.fillStyle='rgba(250,204,21,.75)'; g.fillRect(-120,-26,240,52); g.restore(); shBrand(g,W-60,H-40,32,'#8a7b66','right'); return true; }
+  // ===== portrait =====
+  if(id==='p-neon'){ g.fillStyle='#07070f'; g.fillRect(0,0,W,H); g.save(); g.strokeStyle='rgba(124,58,237,.18)'; g.lineWidth=2; for(let x=0;x<=W;x+=90){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,H); g.stroke(); } for(let y=0;y<=H;y+=90){ g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); } g.restore();
+    const neon=(t,x,y,sz,col,a)=>{ g.save(); g.font='800 '+sz+'px '+FONT; g.textAlign=a||'left'; g.shadowColor=col; [30,14].forEach(b=>{ g.shadowBlur=b; g.fillStyle=col; g.fillText(t,x,y); }); g.shadowBlur=0; g.fillStyle='#fff'; g.fillText(t,x,y); g.restore(); };
+    if(hasTrk){ const L2=shProject(segs,{x:120,y:330,w:W-240,h:820}); g.save(); g.shadowColor='#ff2bd6'; g.shadowBlur=40; shLine(g,L2,'rgba(255,43,214,.85)',22,false); g.restore(); g.save(); g.shadowColor='#22d3ee'; g.shadowBlur=20; shLine(g,L2,'#22d3ee',9,false); g.restore(); shLine(g,L2,'#e0fbff',3,false); }
+    neon('ปั่นไกล',W/2,190,72,'#22d3ee','center'); shText(g,s.date,W/2,250,30,{a:'center',w:400,c:'rgba(224,251,255,.75)',sh:false});
+    neon(s.dist,W/2,1390,190,'#ff2bd6','center'); shText(g,'กิโลเมตร',W/2,1460,40,{a:'center',w:600,c:'#f9a8d4',sh:false});
+    [['เวลา',s.time],['เฉลี่ย',s.avg+' กม./ชม.'],['ไต่',s.gain+' ม.']].forEach((q,i)=>{ const cx=W/6*(1+i*2); shText(g,q[0],cx,1600,30,{a:'center',w:500,c:'#a5f3fc',sh:false}); neon(q[1],cx,1665,46,'#22d3ee','center'); });
+    shText(g,name,W/2,1800,40,{a:'center',w:600,c:'#e0e7ff',sh:false,max:W-140}); return true; }
+  if(id==='p-mag'){ const used=await shPhotoOrMap(g,photo,0,0,W,H,segs,hasTrk); if(used!=='photo'){ g.fillStyle='rgba(0,0,0,.3)'; g.fillRect(0,0,W,H); } shGrad(g,0,520,.55,0,W); shGrad(g,H-760,H,0,.85,W);
+    { const gl=g.createLinearGradient(0,0,620,0); gl.addColorStop(0,'rgba(0,0,0,.55)'); gl.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gl; g.fillRect(0,520,620,420); }
+    g.save(); g.font='900 250px '+FONT; g.textAlign='center'; g.fillStyle='#fff'; g.shadowColor='rgba(0,0,0,.35)'; g.shadowBlur=20; g.fillText('ปั่นไกล',W/2,300); g.restore();
+    shText(g,'ฉบับ '+s.date,W/2,370,30,{a:'center',w:500}); g.fillStyle=SH_OR; g.fillRect(60,560,10,330);
+    [['ระยะทาง',s.dist+' กม.'],['ไต่ระดับ',s.gain+' ม.'],['ความเร็วเฉลี่ย',s.avg+' กม./ชม.']].forEach((q,i)=>{ shText(g,q[0],96,610+i*110,30,{w:500}); shText(g,q[1],96,660+i*110,54,{w:800}); });
+    g.fillStyle=SH_OR; rrect(g,60,H-470,250,64,32); g.fill(); shText(g,'ทริปเด่น',185,H-425,34,{a:'center',w:800,sh:false});
+    shText(g,name,60,H-300,92,{w:800,max:W-120}); shText(g,'เวลาปั่น '+s.time+(s.hr?' · ชีพจรเฉลี่ย '+s.hr+' bpm':''),60,H-220,36,{w:500,c:'rgba(255,255,255,.9)',max:W-120});
+    await shAvatar(g,60,H-170,80); osm(used,W-24,H-20); return true; }
+  if(id==='p-ticket'){ g.fillStyle='#14705f'; g.fillRect(0,0,W,H); const x=80, y=260, w=W-160, h=1400, cut=y+880;
+    g.save(); g.beginPath(); rrect(g,x,y,w,h,40); g.fillStyle='#fff'; g.shadowColor='rgba(0,0,0,.25)'; g.shadowBlur=30; g.fill(); g.restore();
+    g.fillStyle='#14705f'; [x,x+w].forEach(cx=>{ g.beginPath(); g.arc(cx,cut,36,0,7); g.fill(); }); g.save(); g.setLineDash([18,14]); g.strokeStyle='#c9d3cf'; g.lineWidth=4; g.beginPath(); g.moveTo(x+50,cut); g.lineTo(x+w-50,cut); g.stroke(); g.restore();
+    shText(g,'BOARDING PASS',x+60,y+90,34,{w:800,c:'#14705f',sh:false}); shBrand(g,x+w-60,y+92,36,'#14705f','right');
+    shText(g,'เริ่ม',x+60,y+190,30,{w:500,c:'#7a8581',sh:false}); shText(g,shTime(r.start),x+60,y+290,110,{w:800,c:'#17211e',sh:false});
+    shText(g,'ถึง',x+w-60,y+190,30,{a:'right',w:500,c:'#7a8581',sh:false}); shText(g,shTime(r.end||(r.start+(r.elapsed||r.moving||0)*1000)),x+w-60,y+290,110,{a:'right',w:800,c:'#17211e',sh:false});
+    g.save(); g.strokeStyle='#c9d3cf'; g.lineWidth=4; g.setLineDash([10,10]); g.beginPath(); g.moveTo(x+330,y+250); g.lineTo(x+w-330,y+250); g.stroke(); g.restore(); shText(g,'🚴',W/2,y+272,60,{a:'center',sh:false});
+    if(hasTrk){ const L2=shProject(segs,{x:x+140,y:y+340,w:w-280,h:300}); shLine(g,L2,'#14705f',8,false); shEnds(g,L2,9); }
+    const f=[['ผู้โดยสาร',settings.name||'นักปั่น'],['วันที่',s.short],['ระยะทาง',s.dist+' กม.'],['เวลาปั่น',s.time],['เฉลี่ย',s.avg+' กม./ชม.'],['ไต่ระดับ',s.gain+' ม.']];
+    f.forEach((q,i)=>{ const fx=x+60+(i%3)*((w-120)/3), fy=cut+90+Math.floor(i/3)*150; shText(g,q[0],fx,fy,26,{w:500,c:'#7a8581',sh:false}); shText(g,q[1],fx,fy+56,40,{w:700,c:'#17211e',sh:false,max:(w-120)/3-16}); });
+    shBars(g,x+60,y+h-160,w-120,110,r.id,'#17211e'); shText(g,name,W/2,y-60,46,{a:'center',w:700,max:W-160}); return true; }
+  if(id==='p-receipt'){ g.fillStyle='#e9e5dc'; g.fillRect(0,0,W,H); const x=150, w=W-300, y=150, h=1560, mono='"IBM Plex Sans Thai",ui-monospace,monospace';
+    g.save(); g.shadowColor='rgba(0,0,0,.18)'; g.shadowBlur=24; g.fillStyle='#fffdf8'; g.beginPath(); g.moveTo(x,y); g.lineTo(x+w,y); g.lineTo(x+w,y+h); for(let i=0;i<=20;i++){ g.lineTo(x+w-i*w/20,y+h+(i%2?0:-22)); } g.closePath(); g.fill(); g.restore();
+    const T=(t,tx,ty,sz,o)=>{ g.save(); g.font=((o&&o.w)||500)+' '+sz+'px '+mono; g.fillStyle=(o&&o.c)||'#26231f'; g.textAlign=(o&&o.a)||'left'; g.fillText(t,tx,ty); g.restore(); };
+    shBrand(g,W/2,y+120,52,'#26231f','center'); T('ใบเสร็จการปั่น',W/2,y+190,34,{a:'center'}); T(s.date,W/2,y+240,28,{a:'center',c:'#6b665d'}); T(shTime(r.start)+' – '+shTime(r.end||(r.start+(r.elapsed||r.moving||0)*1000)),W/2,y+285,28,{a:'center',c:'#6b665d'});
+    const dash=yy=>{ g.save(); g.setLineDash([12,10]); g.strokeStyle='#8a847a'; g.lineWidth=3; g.beginPath(); g.moveTo(x+50,yy); g.lineTo(x+w-50,yy); g.stroke(); g.restore(); };
+    dash(y+330); let yy=y+410; const items=[['ทริป',name],['เวลาปั่น',s.time],['ความเร็วเฉลี่ย',s.avg+' กม./ชม.'],['ความเร็วสูงสุด',s.max+' กม./ชม.'],['ไต่ระดับ',s.gain+' ม.'],['แคลอรี่ (ประมาณ)',s.kcal]]; if(s.hr) items.push(['ชีพจรเฉลี่ย',s.hr+' bpm']);
+    items.forEach(q=>{ g.save(); g.font='500 34px '+mono; const v=fitText(g,q[1],w*0.5), a=g.measureText(q[0]).width, b=g.measureText(v).width; g.restore(); T(q[0],x+60,yy,34); T(v,x+w-60,yy,34,{a:'right',w:700}); shDots(g,x+60+a+14,x+w-60-b-14,yy-10,'#b5afa4'); yy+=78; });
+    dash(yy-20); T('รวมระยะทาง',x+60,yy+70,42,{w:700}); T(s.dist+' กม.',x+w-60,yy+70,58,{a:'right',w:800}); dash(yy+120);
+    T('ขอบคุณที่ปั่น · แล้วพบกันทริปหน้า',W/2,yy+200,30,{a:'center',c:'#6b665d'}); shBars(g,x+120,yy+250,w-240,110,r.id,'#26231f'); T('#'+String(r.id).slice(-8).toUpperCase(),W/2,yy+410,26,{a:'center',c:'#6b665d'}); return true; }
+  if(id==='p-splits'){ g.fillStyle='#0f1715'; g.fillRect(0,0,W,H); shBrand(g,70,120,44,'#fff','left'); shText(g,s.short,W-70,120,30,{a:'right',w:500,c:'rgba(255,255,255,.75)'});
+    shText(g,'ความเร็วรายกิโล',70,220,62); shText(g,name,70,280,34,{w:400,c:'rgba(255,255,255,.75)',max:W-140});
+    let sp=shSplits(segs).map(t=>t>0?3600/t:0), unit=1; if(sp.length>30){ unit=Math.ceil(sp.length/30); const g2=[]; for(let i=0;i<sp.length;i+=unit){ const a=sp.slice(i,i+unit); g2.push(a.reduce((p,v)=>p+v,0)/a.length); } sp=g2; }
+    if(sp.length<2){ shText(g,'ทริปนี้ไม่มีข้อมูลเวลารายจุด จึงคำนวณรายกิโลไม่ได้',W/2,H/2,36,{a:'center',w:500,c:'rgba(255,255,255,.8)'}); }
+    else { const top=360, bot=H-330, n=sp.length, bh=Math.min(56,(bot-top)/n-8), mx=Math.max(...sp), best=sp.indexOf(mx), x0=180, bw=W-x0-200;
+      sp.forEach((v,i)=>{ const yb=top+i*((bot-top)/n); g.fillStyle=i===best?SH_OR:'rgba(45,212,191,.75)'; rrect(g,x0,yb,Math.max(8,v/mx*bw),bh,bh/2); g.fill();
+        shText(g,unit>1?(i*unit+1)+'–'+Math.min((i+1)*unit,i*unit+unit):String(i+1),x0-24,yb+bh*0.75,Math.min(28,bh*0.8),{a:'right',w:600,c:'rgba(255,255,255,.7)',sh:false});
+        shText(g,v.toFixed(1),x0+Math.max(8,v/mx*bw)+14,yb+bh*0.75,Math.min(28,bh*0.8),{w:700,sh:false}); });
+      shText(g,'กม. ที่',x0-24,top-24,24,{a:'right',w:500,c:'rgba(255,255,255,.55)',sh:false}); shText(g,'■ เร็วสุด กม.ที่ '+(unit>1?(best*unit+1)+'–'+((best+1)*unit):best+1),70,H-250,30,{w:600,c:SH_OR,sh:false}); }
+    shStatCols(g,[['ระยะทาง (กม.)',s.dist],['เวลาปั่น',s.clock],['เฉลี่ย (กม./ชม.)',s.avg]],70,H-150,(W-140)/3,52); return true; }
+  // ===== transparent =====
+  if(id==='s-gauge'){ const v=+s.avg||0, vmax=(+s.max||0)>55?80:60; gaugePaint(g,W/2,560,440,v,{vmax,ff:FONT});
+    shText(g,'ความเร็วเฉลี่ย',W/2,1080,40,{a:'center',w:600}); shStatCols(g,[['ระยะทาง (กม.)',s.dist],['เวลา',s.clock],['สูงสุด (กม./ชม.)',s.max]],80,1180,(W-160)/3,50); shBrand(g,W/2,1310,40,'#fff','center'); return true; }
+  if(id==='s-badge'){ const cx=W/2, cy=H/2, R=470; g.save(); g.shadowColor='rgba(0,0,0,.35)'; g.shadowBlur=24; const gr=g.createLinearGradient(cx-R,cy-R,cx+R,cy+R); gr.addColorStop(0,'#fde68a'); gr.addColorStop(.5,'#f59e0b'); gr.addColorStop(1,'#b45309'); g.fillStyle=gr; g.beginPath(); g.arc(cx,cy,R,0,7); g.fill(); g.restore();
+    g.fillStyle='#14705f'; g.beginPath(); g.arc(cx,cy,R-70,0,7); g.fill(); g.strokeStyle='#fde68a'; g.lineWidth=6; g.beginPath(); g.arc(cx,cy,R-90,0,7); g.stroke();
+    const ring=(t,ang0,up)=>{ g.save(); g.font='800 44px '+FONT; g.fillStyle='#5b3a06'; g.textAlign='center'; const chars=shGlyphs(t), rr=R-36, step=0.068; let a=ang0-(chars.length-1)*step/2*(up?1:-1);
+      chars.forEach(ch=>{ g.save(); g.translate(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr); g.rotate(a+(up?Math.PI/2:-Math.PI/2)); g.fillText(ch,0,14); g.restore(); a+=step*(up?1:-1); }); g.restore(); };
+    ring('ปั่นไกล · '+s.short,-Math.PI/2,true); ring((settings.name||'นักปั่น').slice(0,22),Math.PI/2,false);
+    g.save(); g.font='800 210px '+FONT; g.textAlign='center'; g.fillStyle='#fff'; g.fillText(s.dist,cx,cy+50); g.restore(); shText(g,'กิโลเมตร',cx,cy+130,52,{a:'center',w:700,c:'#fde68a',sh:false});
+    shText(g,s.time+' · ⛰ '+s.gain+' ม.',cx,cy-170,40,{a:'center',w:600,sh:false}); return true; }
+  if(id==='s-elev'){ const pr=shProf(segs); const e=shElev(g,pr,80,H-900,W-160,420,{fill:'rgba(255,255,255,.45)',fill2:'rgba(255,255,255,.02)',line:'#fff',lw:7,sh:true});
+    shBrand(g,80,H-1000,48,'#fff','left'); if(e){ shText(g,'สูงสุด '+e.max+' ม.',W-80,H-1000,36,{a:'right',w:600}); } else shText(g,'ทริปนี้ไม่มีข้อมูลความสูง',W/2,H-700,40,{a:'center'});
+    shStatCols(g,[['ไต่ระดับ (ม.)',s.gain],['ระยะทาง (กม.)',s.dist],['เวลา',s.clock]],80,H-330,(W-160)/3,62); return true; }
+  if(id==='s-mini'){ const x=60, y=H-560, w=W-120, h=420; g.save(); g.fillStyle='rgba(10,16,15,.62)'; rrect(g,x,y,w,h,40); g.fill(); g.restore();
+    if(hasTrk){ const L2=shProject(segs,{x:x+40,y:y+40,w:300,h:h-80}); shLine(g,L2,SH_OR,8,false); shEnds(g,L2,8); }
+    const tx=x+(hasTrk?390:50); shBrand(g,tx,y+90,36,'#fff','left'); shText(g,name,tx,y+160,40,{w:700,max:w-(tx-x)-40,sh:false});
+    [['ระยะทาง',s.dist+' กม.'],['เวลา',s.time],['เฉลี่ย',s.avg+' กม./ชม.']].forEach((q,i)=>{ const yy=y+235+i*62; shText(g,q[0],tx,yy,28,{w:500,c:'rgba(255,255,255,.75)',sh:false}); shText(g,q[1],x+w-50,yy,36,{a:'right',w:700,sh:false}); }); return true; }
+  return false; }
 async function shDraw(id,r,segs,photo){
   await imgFonts(); const T=SH_T.find(t=>t[0]===id), W=T[2], H=T[3], c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); const s=shStats(r);
   const allPts=[].concat(...segs); const hasTrk=allPts.length>1;
   if(id==='card') return drawRideImage(r,segs);
+  if(await shDrawMore(id,g,W,H,r,segs,photo,s,hasTrk)) return c;
   if(id==='story'){ g.fillStyle='#e7ebe8'; g.fillRect(0,0,W,H);
     const used=hasTrk?await paintTrackMap(g,W,H-560,segs,{}):null; if(!hasTrk){ g.fillStyle='#14705f'; g.fillRect(0,0,W,H); }
     shGrad(g,H-1150,H,0,.82,W); g.fillStyle='rgba(0,0,0,.82)'; g.fillRect(0,H-560,W,560); shGrad(g,0,240,.35,0,W);
@@ -5296,7 +5442,8 @@ async function openShareGallery(r,segs){
   const chk="background-color:#3a3d40;background-image:linear-gradient(45deg,#4a4d50 25%,transparent 25%,transparent 75%,#4a4d50 75%),linear-gradient(45deg,#4a4d50 25%,transparent 25%,transparent 75%,#4a4d50 75%);background-size:28px 28px;background-position:0 0,14px 14px";
   openModal('<h3>📤 แชร์กิจกรรม</h3><div class="sub">เลือกแบบแล้วกดบันทึกหรือแชร์ · แบบ "พื้นใส" ใช้วางทับรูปใน Instagram Story / LINE</div>'+
     '<div class="field"><label>รูปพื้นหลัง (สำหรับแบบที่ใช้รูปถ่าย)</label><div class="pstrip" id="shPh" style="margin:0"></div></div>'+
-    '<div id="shG" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px">'+SH_T.map(t=>'<button data-t="'+t[0]+'" style="position:relative;border:3px solid transparent;border-radius:16px;padding:0;overflow:hidden;aspect-ratio:9/16;'+(t[4]?chk:'background:#e7ebe8')+'">'+
+    '<div class="pn-chips" id="shF" style="margin:4px 0 2px">'+SH_CATS.map(c=>'<button class="rt-chip'+(c[0]==='all'?' on':'')+'" data-c="'+c[0]+'">'+c[1]+' <small>'+SH_T.filter(t=>c[0]==='all'||(c[0]==='ph'?t[5]:shCat(t)===c[0])).length+'</small></button>').join('')+'</div>'+
+    '<div id="shG" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px">'+SH_T.map(t=>'<button data-t="'+t[0]+'" data-c="'+shCat(t)+'" data-ph="'+(t[5]?1:0)+'" style="position:relative;border:3px solid transparent;border-radius:16px;padding:0;overflow:hidden;aspect-ratio:'+t[2]+'/'+t[3]+';'+(shCat(t)==='l'?'grid-column:span 2;':'')+(t[4]?chk:'background:#e7ebe8')+'">'+
       '<div class="skel" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px">กำลังสร้าง…</div><img alt="'+t[1]+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none">'+
       '<span style="position:absolute;left:6px;bottom:6px;right:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11.5px;border-radius:8px;padding:3px 6px;text-align:left">'+t[1]+(t[4]?' · พื้นใส':'')+'</span></button>').join('')+'</div>'+
     '<div class="stack" style="position:sticky;bottom:-18px;background:#fff;padding:10px 0 18px;margin:0 0 -18px;box-shadow:0 -8px 12px -8px rgba(0,0,0,.15)">'+
@@ -5309,15 +5456,19 @@ async function openShareGallery(r,segs){
   const pickIn=document.createElement('input'); pickIn.type='file'; pickIn.accept='image/*';
   pickIn.onchange=async()=>{ const f=pickIn.files[0]; if(!f) return; photoIm=await loadBlob(f); photos.push({blob:f}); photoIdx=photos.length-1; drawPh(); renderAll(true); };
   phBox.onclick=async e=>{ if(e.target.closest('#shPick')){ pickIn.click(); return; } const b=e.target.closest('[data-pi]'); if(!b) return; photoIdx=+b.dataset.pi; photoIm=await loadBlob(photos[photoIdx].blob); drawPh(); renderAll(true); };
-  let gen=0;
-  async function renderAll(onlyPhoto){ const my=++gen;
-    for(const t of SH_T){ if(onlyPhoto&&!t[5]) continue; if(!modalOpen()||gen!==my) return; const btn=$('#shG [data-t="'+t[0]+'"]'); if(!btn) return;
+  let gen=0, cat='all'; const done={};
+  const shown=t=>cat==='all'||(cat==='ph'?t[5]:shCat(t)===cat);
+  async function renderAll(onlyPhoto){ const my=++gen; if(onlyPhoto) SH_T.forEach(t=>{ if(t[5]) delete done[t[0]]; });
+    // draw the designs in view first; the rest only when their group is opened
+    for(const t of SH_T){ if(!shown(t)||done[t[0]]) continue; if(!modalOpen()||gen!==my) return; const btn=$('#shG [data-t="'+t[0]+'"]'); if(!btn) return;
       btn.querySelector('.skel').style.display='flex'; btn.querySelector('img').style.display='none';
       try{ const cv=await shDraw(t[0],r,segs,photoIm); const blob=await new Promise(res=>cv.toBlob(res,'image/png')); if(gen!==my) return;
         if(urls[t[0]]) URL.revokeObjectURL(urls[t[0]].url); urls[t[0]]={url:URL.createObjectURL(blob),blob};
-        const im=btn.querySelector('img'); im.src=urls[t[0]].url; im.style.display='block'; btn.querySelector('.skel').style.display='none'; }
+        const im=btn.querySelector('img'); im.src=urls[t[0]].url; im.style.display='block'; btn.querySelector('.skel').style.display='none'; done[t[0]]=1; }
       catch(err){ btn.querySelector('.skel').textContent='สร้างไม่ได้'; console.warn(err); }
       await new Promise(res=>setTimeout(res,0)); } }
+  $('#shF').onclick=e=>{ const b=e.target.closest('[data-c]'); if(!b) return; cat=b.dataset.c; $$('#shF [data-c]').forEach(x=>x.classList.toggle('on',x===b));
+    $$('#shG [data-t]').forEach(x=>{ const t=SH_T.find(q=>q[0]===x.dataset.t); x.style.display=shown(t)?'':'none'; }); renderAll(); };
   $('#shG').onclick=e=>{ const b=e.target.closest('[data-t]'); if(!b||!urls[b.dataset.t]) return; sel=b.dataset.t; $$('#shG [data-t]').forEach(x=>x.style.borderColor=x===b?'#14705f':'transparent'); $('#shSave').disabled=false; $('#shCopy').disabled=!(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write); };
   $('#shX').onclick=closeModal;
   $('#shSave').onclick=async()=>{ if(!sel) return; const u=urls[sel], name='pankrai-'+sel+'-'+new Date(r.start).toISOString().slice(0,10)+'.png';
