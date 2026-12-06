@@ -892,6 +892,17 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   #rideUI.th-gauge .rmain{grid-template-columns:1fr auto 1fr;align-items:center}
   .th-gauge .th-prev{background:#0f1514}
   .th-gc{width:64px;height:64px}
+  /* outlined stretch figures */
+  .wo-big.body{background:#f8f9fa}
+  .wo-2f{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 2px}
+  .wo-2f>div{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .wo-2f svg{width:76px;height:76px;background:#f1f3f5;border-radius:10px}
+  .wo-2f small{font-size:11.5px;color:var(--muted)}
+  .wo-2f>span{color:var(--muted);font-weight:700}
+  .wo-mm{margin-left:8px}
+  .mmap{display:flex;gap:2px} .mmap svg{width:34px!important;height:72px!important;background:none!important}
+  .wo-mm small{max-width:96px;text-align:center;line-height:1.3}
+  .wo-tips{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -3943,7 +3954,68 @@ const PO={
   calfSt:[30,22,34,30,48,56,40,72,40,92,56,74,66,92,22,30,12,30,22,30,12,30],
   calfSt2:[26,24,30,32,46,56,36,72,40,92,56,74,66,92,20,32,10,32,20,32,10,32]
 };
-// exercises: name, poses, per-set amount (reps / seconds), sides, muscles, cue
+/* ---------- outlined body figures for the post-ride stretches ---------- */
+// 13 points in a 100×100 side view, facing right: head, shoulder, hip, kneeN, ankleN, toeN, kneeF, ankleF, toeF, elbowN, handN, elbowF, handF
+// (N = the leg/arm nearer the viewer, drawn on top; F = the far one, drawn lighter behind the body)
+const PB={
+  hfStart:[46,30, 46,41, 46,68, 44,89,26,90,21,91, 64,66,65,89,72,91, 40,53,45,61, 52,53,49,61],
+  hfHold: [50,33, 50,44, 52,72, 44,89,26,90,21,91, 70,68,67,90,74,91, 44,57,51,65, 55,57,54,65],
+  qStand: [50,12, 50,22, 50,50, 51,70,51,89,57,91, 49,70,49,89,55,91, 50,36,50,49, 51,36,51,49],
+  qHold:  [51,12, 51,22, 50,50, 49,71,36,57,32,56, 50,70,50,89,56,91, 44,36,37,54, 60,31,70,30],
+  hamA:   [12,84, 22,85, 50,86, 63,73,75,60,79,61, 70,87,89,87,92,82, 31,72,43,62, 31,73,43,63],
+  hamB:   [12,84, 22,85, 50,86, 54,65,57,44,62,43, 70,87,89,87,92,82, 30,70,41,55, 30,71,41,56],
+  f4A:    [12,84, 22,85, 50,86, 68,78,61,68,60,64, 62,68,72,88,78,89, 32,80,44,84, 32,81,44,85],
+  f4B:    [12,84, 22,85, 50,86, 64,76,55,65,53,61, 54,64,68,64,71,60, 33,75,52,70, 33,76,54,68],
+  spA:    [72,52, 64,57, 48,62, 34,76,20,88,16,91, 66,70,64,90,71,91, 63,73,62,90, 67,73,67,90],
+  spB:    [72,59, 64,63, 46,74, 32,82,18,88,14,91, 66,72,64,90,71,91, 62,76,61,90, 67,76,67,90],
+  ddA:    [27,73, 33,64, 50,42, 59,62,70,84,77,91, 58,62,69,84,76,91, 28,77,22,90, 29,77,23,90],
+  ddB:    [26,75, 31,66, 52,38, 61,64,72,88,79,91, 60,64,71,88,78,91, 26,78,20,90, 27,78,21,90],
+  cfA:    [64,14, 61,24, 52,50, 42,70,32,89,38,91, 62,68,60,89,66,91, 70,31,82,30, 70,32,82,31],
+  cfB:    [70,17, 66,27, 56,52, 44,71,30,89,36,91, 66,68,64,89,70,91, 74,33,82,33, 74,34,82,34],
+  chA:    [36,61, 60,62, 36,62, 38,88,20,89,16,90, 40,88,22,89,18,90, 61,76,61,89, 63,76,63,89],
+  chB:    [60,84, 51,81, 26,80, 40,88,20,89,16,90, 42,88,22,89,18,90, 66,86,80,88, 67,86,82,88],
+  opA:    [50,12, 50,22, 50,50, 51,70,51,89,57,91, 49,70,49,89,55,91, 50,36,50,49, 51,36,51,49],
+  opB:    [52,12, 51,22, 50,50, 51,70,51,89,57,91, 49,70,49,89,55,91, 40,33,31,44, 41,34,32,45]
+};
+// draws thick strokes in two passes (dark outline, then light fill) so the joints merge into one clean silhouette
+function bodyFig(p,hl,prop){ hl=hl||[]; const P=i=>[p[i*2],p[i*2+1]], f=n=>n.toFixed(1);
+  const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const H=P(0),S=P(1),Hp=P(2),mid=lerp(S,Hp,0.55);
+  const seg={thighN:[Hp,P(3),9.6,6.4],shinN:[P(3),P(4),6.6,4.2],footN:[P(4),P(5),4,3],thighF:[Hp,P(6),9.2,6.2],shinF:[P(6),P(7),6.4,4],footF:[P(7),P(8),3.8,2.9],
+    uarmN:[S,P(9),5.6,4.4],farmN:[P(9),P(10),4.4,3.4],uarmF:[S,P(11),5.4,4.2],farmF:[P(11),P(12),4.2,3.2],torsoU:[S,mid,14,12],torsoL:[mid,Hp,12,11.4],neck:[S,lerp(S,H,0.6),5,4.6]};
+  // tapered capsule as a polygon so thighs and shins narrow toward the joint below
+  const cap=(a,b,w1,w2,grow)=>{ const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,r1=w1/2+grow,r2=w2/2+grow;
+    return '<path d="M'+f(a[0]+nx*r1)+' '+f(a[1]+ny*r1)+'L'+f(b[0]+nx*r2)+' '+f(b[1]+ny*r2)+'A'+f(r2)+' '+f(r2)+' 0 0 0 '+f(b[0]-nx*r2)+' '+f(b[1]-ny*r2)+'L'+f(a[0]-nx*r1)+' '+f(a[1]-ny*r1)+'A'+f(r1)+' '+f(r1)+' 0 0 0 '+f(a[0]+nx*r1)+' '+f(a[1]+ny*r1)+'Z"'; };
+  const part=(k,grow,fill)=>{ const s=seg[k]; return cap(s[0],s[1],s[2],s[3],grow)+' fill="'+fill+'"/>'; };
+  const red=(k,fill)=>{ const h=hl.find(x=>x.split(':')[0]===k); if(!h) return ''; const fr=+(h.split(':')[1]||1), s=seg[k], b=lerp(s[0],s[1],fr);
+    return cap(s[0],b,s[2]*0.82,s[2]*0.82-(s[2]-s[3])*fr*0.82,-0.2)+' fill="'+fill+'" opacity=".9"/>'; };
+  const far=['thighF','shinF','footF','uarmF','farmF'], body=['neck','torsoU','torsoL'], legsN=['thighN','shinN','footN'], armsN=['uarmN','farmN'];
+  let o='<line x1="2" x2="98" y1="92.6" y2="92.6" stroke="#c4cad0" stroke-width="1"/>';
+  if(prop==='wall') o+='<rect x="83" y="2" width="4" height="90.6" fill="#e5e7eb" stroke="#9ca3af" stroke-width=".6"/>';
+  const layer=(ks,line,fill,redc)=>ks.map(k=>'<path'+part(k,0.9,line).slice(5)).join('')+ks.map(k=>'<path'+part(k,0,fill).slice(5)).join('')+ks.map(k=>red(k,redc)).join('');
+  o+=layer(far,'#9aa3ad','#eceef1','#f3a3a3');
+  // body + near leg share one outline pass so the hip reads as one shape
+  o+=[...body,...legsN].map(k=>'<path'+part(k,0.9,'#4b5563').slice(5)).join('')+'<circle cx="'+f(H[0])+'" cy="'+f(H[1])+'" r="6.6" fill="#4b5563"/>';
+  o+=[...body,...legsN].map(k=>'<path'+part(k,0,'#fff').slice(5)).join('')+'<circle cx="'+f(H[0])+'" cy="'+f(H[1])+'" r="5.7" fill="#fff"/>';
+  o+=[...body,...legsN].map(k=>red(k,'#ef4444')).join('');
+  if(hl.includes('glute')) o+='<circle cx="'+f(Hp[0])+'" cy="'+f(Hp[1])+'" r="4.6" fill="#ef4444" opacity=".9"/>';
+  // a few drawn lines for muscle shape, like an illustrated chart
+  const ln=(a,b)=>'<line x1="'+f(a[0])+'" y1="'+f(a[1])+'" x2="'+f(b[0])+'" y2="'+f(b[1])+'" stroke="#9ca3af" stroke-width=".55" stroke-linecap="round"/>';
+  o+=ln(lerp(Hp,P(3),0.25),lerp(Hp,P(3),0.8))+ln(lerp(P(3),P(4),0.15),lerp(P(3),P(4),0.55))+ln(lerp(S,Hp,0.15),lerp(S,Hp,0.45));
+  o+=layer(armsN,'#4b5563','#fff','#ef4444');
+  if(prop==='strap') o+='<line x1="'+f(P(10)[0])+'" y1="'+f(P(10)[1])+'" x2="'+f(P(5)[0])+'" y2="'+f(P(5)[1])+'" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/><line x1="'+f(P(12)[0])+'" y1="'+f(P(12)[1])+'" x2="'+f(P(5)[0])+'" y2="'+f(P(5)[1])+'" stroke="#f59e0b" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>';
+  const hand=i=>'<circle cx="'+f(P(i)[0])+'" cy="'+f(P(i)[1])+'" r="2.2" fill="#fff" stroke="#4b5563" stroke-width=".9"/>';
+  return o+hand(10); }
+// small front/back muscle map with the stretched muscles in red
+const MMAP={front:{chest:'15,22,4.6,3.2;25,22,4.6,3.2',shoulder:'9.4,18.5,2.6,3;30.6,18.5,2.6,3',abs:'20,32,4,6.4',hipflex:'16.2,43.5,2.6,3.2;23.8,43.5,2.6,3.2',quads:'15.6,54,3.3,8.4;24.4,54,3.3,8.4'},
+  back:{upback:'20,23.5,8.2,5',lowback:'20,35,5,4',glutes:'16.3,44.5,4,4;23.7,44.5,4,4',hams:'15.6,56,3,8.2;24.4,56,3,8.2',calves:'15.2,71.5,2.6,6;24.8,71.5,2.6,6'}};
+function muscleMap(mus){ const sil='<g fill="#d6d9de" stroke="#7b8490" stroke-width=".8" stroke-linejoin="round"><circle cx="20" cy="7" r="5"/><path d="M17.6 11h4.8v4h-4.8z"/><path d="M9 15.5Q20 13 31 15.5L29.5 30 27.5 40 28.8 46 11.2 46 12.5 40 10.5 30Z"/>'+
+    '<path d="M8.6 16.5 5 30 4.6 46h3.2l1.6-14 2.4-10Z"/><path d="M31.4 16.5 35 30 35.4 46h-3.2l-1.6-14-2.4-10Z"/><path d="M11.3 45.5 12.2 64 12.8 82h4.6l.8-18 1.4-17Z"/><path d="M28.7 45.5 27.8 64 27.2 82h-4.6l-.8-18-1.4-17Z"/></g>';
+  const side=k=>{ const R=MMAP[k]; let h=''; Object.keys(R).forEach(m=>{ if(!mus.includes(m)) return; R[m].split(';').forEach(e=>{ const v=e.split(',').map(Number); h+='<ellipse cx="'+v[0]+'" cy="'+v[1]+'" rx="'+v[2]+'" ry="'+v[3]+'" fill="#ef4444"/>'; }); }); return h; };
+  return '<div class="mmap"><svg viewBox="0 0 40 86" aria-label="กล้ามเนื้อด้านหน้า">'+sil+side('front')+'</svg><svg viewBox="0 0 40 86" aria-label="กล้ามเนื้อด้านหลัง">'+sil+side('back')+'</svg></div>'; }
+
+const MM_N={hipflex:'สะโพกด้านหน้า',quads:'ต้นขาด้านหน้า',hams:'หลังต้นขา',calves:'น่อง',glutes:'ก้น',lowback:'หลังล่าง',chest:'อก',shoulder:'ไหล่',upback:'หลังบน',abs:'หน้าท้อง'};
+// exercises: name, poses, per-set amount (reps / seconds), sides, muscles, cue, [outlined-figure options: hl = red parts, prop, mm = muscle map]
 const EX={
   march:['ย่ำเท้ายกเข่าสูง',['stand','marchUp'],{s:45},0,{legs:1},'ยกเข่าสลับ แกว่งแขน หายใจสบาย'],
   swing:['เหวี่ยงขา',['swingB','swing'],{s:20},1,{hips:1},'จับผนังทรงตัว เหวี่ยงขาหน้า-หลังสบาย ๆ'],
@@ -3959,19 +4031,21 @@ const EX={
   superman:['ซูเปอร์แมน',['prone','superman'],{r:10},0,{back:2},'ยกอกและขาพร้อมกันเบา ๆ ค้าง 2 วินาที'],
   pushup:['วิดพื้น',['pushUp','pushDn'],{r:8},0,{upper:2,core:1},'ลำตัวตรง ถ้าหนักไปให้วางเข่า'],
   clam:['แคลมเชลล์',['clam','clamOpen'],{r:12},1,{hips:2},'นอนตะแคง เท้าชิด เปิดเข่าขึ้นช้า ๆ สะโพกไม่หงายตาม'],
-  hipflex:['ยืดสะโพกด้านหน้า',['hipFlex','hipFlex2'],{s:30},1,{hips:1},'คุกเข่าข้างหนึ่ง ดันสะโพกไปหน้าเบา ๆ'],
-  hams:['ยืดหลังต้นขา',['hamSit','hamSit2'],{s:30},1,{legs:1},'นั่งเหยียดขา ก้มจากสะโพก หลังตรง'],
-  quadst:['ยืดต้นขาด้านหน้า',['stand','quadSt'],{s:30},1,{legs:1},'จับข้อเท้าดึงส้นเท้าเข้าหาก้น เข่าชิดกัน'],
-  fig4:['ยืดก้น (เลข 4)',['fig4','fig4b'],{s:30},1,{glutes:1,hips:1},'นอนหงาย ไขว้ข้อเท้าบนเข่า ดึงขาเข้าหาอก'],
+  hipflex:['ยืดสะโพกด้านหน้า (คุกเข่า)',['hfStart','hfHold'],{s:30},1,{hips:1},'คุกเข่าข้างหนึ่ง เกร็งท้อง บีบก้นข้างที่คุกเข่า แล้วดันสะโพกไปข้างหน้าช้า ๆ หลังไม่แอ่น',{hl:['thighN:0.45'],mm:['hipflex','quads']}],
+  hams:['ยืดหลังขาด้วยผ้าหรือสายรัด',['hamA','hamB'],{s:40},1,{legs:1},'นอนหงาย คล้องผ้าที่ฝ่าเท้า เข่าตรง ดึงขาขึ้นจนตึงพอดี · ทางเลือก: ดันส้นเท้าสู้ผ้าเบา ๆ 3–5 วิ คลาย แล้วดึงต่อ',{hl:['thighN','shinN:0.7'],prop:'strap',mm:['hams','calves']}],
+  quadst:['ยืดต้นขาด้านหน้า',['qStand','qHold'],{s:30},1,{legs:1},'จับผนังทรงตัวได้ ดึงส้นเท้าเข้าหาก้น เข่าชิดกัน สะโพกไม่ยื่นไปหน้า',{hl:['thighN'],mm:['quads']}],
+  fig4:['ยืดก้น (เลข 4)',['f4A','f4B'],{s:30},1,{glutes:1,hips:1},'นอนหงาย วางข้อเท้าบนเข่าอีกข้าง สอดมือดึงต้นขาเข้าหาอก',{hl:['glute'],mm:['glutes']}],
+  spider:['ลันจ์สไปเดอร์แมน',['spA','spB'],{s:30},1,{hips:1,legs:1},'ก้าวเท้ายาว วางมือด้านในเท้าหน้า ขาหลังเหยียด แล้วค่อย ๆ ลดสะโพกลง',{hl:['thighN:0.45'],mm:['hipflex','glutes']}],
+  dog:['ท่าสุนัขก้มหน้า',['ddA','ddB'],{s:30},0,{legs:1,upper:1},'มือดันพื้น ยกสะโพกสูง ค่อย ๆ เหยียดเข่าและกดส้นเท้าลงเท่าที่ไหว',{hl:['thighN','shinN:0.7'],mm:['hams','calves','shoulder']}],
   catcow:['แมว-วัว',['cat','cow'],{s:40},0,{back:1},'สลับโก่งหลังและแอ่นหลังช้า ๆ ตามลมหายใจ'],
-  child:['ท่าเด็ก',['child','child'],{s:40},0,{back:1},'นั่งบนส้นเท้า ก้มยืดแขนไปด้านหน้า หายใจลึก'],
-  chest:['ยืดอกและไหล่',['chest','chest2'],{s:30},0,{upper:1},'ประสานมือด้านหลัง ยกอก ดึงไหล่ไปด้านหลัง'],
-  calfst:['ยืดน่อง',['calfSt','calfSt2'],{s:30},1,{legs:1},'ดันผนัง ส้นเท้าหลังติดพื้น ขาหลังตรง']
+  child:['ท่าเด็ก',['chA','chB'],{s:40},0,{back:1},'จากท่าคลาน นั่งลงบนส้นเท้า ยืดแขนไปด้านหน้า หายใจออกยาว ๆ',{hl:['torsoL','glute'],mm:['lowback','glutes']}],
+  chest:['ยืดอกและไหล่',['opA','opB'],{s:30},0,{upper:1},'ประสานมือด้านหลัง ยกอก ดึงไหล่ไปด้านหลัง ไม่แอ่นหลังล่าง',{hl:['torsoU'],mm:['chest','shoulder']}],
+  calfst:['ยืดน่อง (ดันผนัง)',['cfA','cfB'],{s:30},1,{legs:1},'ดันผนัง ขาหลังตรง ส้นเท้าติดพื้น โน้มตัวเข้าหาผนังช้า ๆ',{hl:['shinN:0.7'],prop:'wall',mm:['calves']}]
 };
 const WO_SESS={
   A:{n:'ขาแข็งแรง + แกนกลาง',warm:['march','swing'],main:['squat','lunge','bridge','sldl','plank','side','calf'],cool:['hipflex','quadst']},
   B:{n:'สะโพก หลัง และไหล่',warm:['march','swing'],main:['clam','birddog','superman','deadbug','pushup','bridge','side'],cool:['catcow','chest']},
-  C:{n:'ยืดเหยียดหลังปั่น',warm:[],main:['hipflex','quadst','hams','fig4','calfst','catcow','child','chest'],cool:[]}
+  C:{n:'ยืดเหยียดหลังปั่น',warm:[],main:['hipflex','quadst','hams','fig4','spider','dog','calfst','child','chest'],cool:[]}
 };
 const MUSCLE_N={legs:'ต้นขา/น่อง',glutes:'ก้น',hips:'สะโพก',core:'แกนกลาง',back:'หลัง',upper:'อก/ไหล่/แขน'};
 const WO={sess:'A',min:30};
@@ -3982,7 +4056,7 @@ function woBuild(sid,min){ const S=WO_SESS[sid], stretch=sid==='C', sets=stretch
   S.cool.forEach(k=>list.push({k,sets:1,tag:'คูลดาวน์'}));
   const est=Math.round(list.reduce((a,x)=>{ const e=EX[x.k][2], per=(e.s||e.r*3)*(EX[x.k][3]?2:1); return a+x.sets*per+(x.sets-1)*(stretch?10:60)+20; },0)/60);
   return {list,est,sets}; }
-function poseSvg(name,cls){ const p=PO[name]; return '<svg viewBox="0 0 100 100" class="'+(cls||'wo-fig')+'" aria-hidden="true">'+figPaths(p)+'</svg>'; }
+function poseSvg(name,cls,E){ const o=E&&E[6]||{}; return '<svg viewBox="0 0 100 100" class="'+(cls||'wo-fig')+'" aria-hidden="true">'+(PB[name]?bodyFig(PB[name],o.hl,o.prop):figPaths(PO[name]))+'</svg>'; }
 function figPaths(p){ const pt=i=>p[i*2].toFixed(1)+','+p[i*2+1].toFixed(1);
   const L=(a,b,c,w,col)=>'<polyline points="'+pt(a)+' '+pt(b)+(c!=null?' '+pt(c):'')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
   return '<line x1="2" x2="98" y1="93.5" y2="93.5" stroke="#cbd5d1" stroke-width="1.2"/>'+L(2,5,6,4.6,'#93c5fd')+L(1,9,10,4,'#93c5fd')+L(1,2,null,5,'#0f172a')+L(2,3,4,4.6,'#0e7490')+L(1,7,8,4,'#0e7490')+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="#0f172a"/>'; }
@@ -3995,8 +4069,9 @@ function woOpen(sid){ if(sid) WO.sess=sid; const S=WO_SESS[WO.sess], B=woBuild(W
     '<div class="pl-card"><div class="pn-h"><span class="pn-k">เซสชัน</span></div><div class="seg" id="woS">'+Object.keys(WO_SESS).map(k=>'<button data-s="'+k+'"'+(k===WO.sess?' class="on"':'')+'>'+(k==='C'?'ยืดเหยียด':'เวท '+k)+'</button>').join('')+'</div>'+
       '<h3 style="margin:12px 0 2px">'+S.n+'</h3><p class="pl-mute" style="margin:0">≈ '+B.est+' นาที · '+B.list.length+' ท่า</p>'+
       '<div class="pn-chips" id="woMin">'+(WO.sess==='C'?[10,15,20,25]:[20,25,30,35,45]).map(m=>'<button class="rt-chip'+(m===WO.min?' on':'')+'" data-m="'+m+'">'+m+' นาที</button>').join('')+'</div>'+
-      '<div class="wo-list">'+B.list.map((x,i)=>{ const E=EX[x.k], e=E[2]; return '<div class="wo-it">'+poseSvg(E[1][1],'wo-th')+'<div><b>'+E[0]+(x.tag?' <em>'+x.tag+'</em>':'')+'</b><small>'+(x.sets>1?x.sets+' เซ็ต × ':'')+(e.r?e.r+' ครั้ง':e.s+' วิ')+(E[3]?'/ข้าง':'')+'</small></div></div>'; }).join('')+'</div>'+
+      '<div class="wo-list">'+B.list.map((x,i)=>{ const E=EX[x.k], e=E[2]; return '<div class="wo-it">'+poseSvg(E[1][1],'wo-th',E)+'<div><b>'+E[0]+(x.tag?' <em>'+x.tag+'</em>':'')+'</b><small>'+(x.sets>1?x.sets+' เซ็ต × ':'')+(e.r?e.r+' ครั้ง':e.s+' วิ')+(E[3]?'/ข้าง':'')+'</small></div></div>'; }).join('')+'</div>'+
       '<button class="btn pri" id="woGo" style="width:100%;margin-top:10px">▶ เริ่ม '+S.n+'</button></div>'+
+    (WO.sess==='C'?'<div class="pl-card"><b>หลักการยืดหลังปั่น</b><ul class="wo-tips"><li>ยืดแบบค้างนิ่ง ช้า ๆ ไม่เด้ง จัดท่าให้ถูกก่อนแล้วค่อยลงลึก</li><li>หายใจออกยาวและช้า ร่างกายจะผ่อนคลายและยอมให้ยืดได้ลึกขึ้น</li><li>ตึงได้ แต่ไม่เจ็บ ถ้าเจ็บแปลบให้ถอยออกมา</li><li>ท่ายืดหลังขามีทางเลือกแบบเกร็ง-คลาย: ดันสู้ผ้าเบา ๆ ราว 1/4 ของแรง 3–5 วิ คลาย 5–10 วิ ทำ 3 รอบ แล้วค้างท้าย 30 วิขึ้นไป (แบบนี้ทำราว 2 ครั้ง/สัปดาห์ก็พอ)</li></ul><p class="pl-mute" style="margin:6px 0 0">เรียบเรียงจาก <a href="https://prehabexercises.com/the-art-of-stretching/" target="_blank" rel="noopener">The Art of Stretching — Prehab Exercises</a></p></div>':'')+
     '<p class="pl-mute" style="text-align:center">หยุดทันทีถ้าเจ็บ ไม่ใช่แค่เมื่อย · ถ้ามีอาการบาดเจ็บหรือโรคประจำตัว ควรปรึกษาผู้เชี่ยวชาญก่อน</p>');
   $('#woS').onclick=e=>{ const b=e.target.closest('[data-s]'); if(b){ WO.sess=b.dataset.s; WO.min=WO.sess==='C'?15:30; woOpen(); } };
   $('#woMin').onclick=e=>{ const b=e.target.closest('[data-m]'); if(b){ WO.min=+b.dataset.m; woOpen(); } };
@@ -4015,13 +4090,17 @@ function woPlay(B){ const steps=[]; B.list.forEach(x=>{ const E=EX[x.k]; for(let
     const pr=Math.round(st.i/steps.length*100);
     fxOpen(fxTop(E[0],(S.x.sets>1?'เซ็ต '+S.s+'/'+S.x.sets:'')+(E[3]?(S.x.sets>1?' · ':'')+(S.side?'ข้างซ้าย':'ข้างขวา'):''))+
       '<div class="hr-prog" style="margin:0 0 10px"><i style="width:'+pr+'%"></i></div>'+
-      '<div class="pl-card wo-play"><svg viewBox="0 0 100 100" class="wo-big" id="woFig" aria-label="ภาพท่า '+esc(E[0])+'"></svg>'+
+      '<div class="pl-card wo-play"><svg viewBox="0 0 100 100" class="wo-big'+(PB[E[1][0]]?' body':'')+'" id="woFig" aria-label="ภาพท่า '+esc(E[0])+'"></svg>'+
+      (PB[E[1][0]]&&E[6]?'<div class="wo-2f"><div>'+poseSvg(E[1][0],'',E)+'<small>1 ท่าเริ่ม</small></div><span>→</span><div>'+poseSvg(E[1][1],'',E)+'<small>2 ค้างไว้</small></div><div class="wo-mm">'+muscleMap(E[6].mm||[])+'<small>'+(E[6].mm||[]).map(m=>MM_N[m]).join(' · ')+'</small></div></div>':'')+
       '<div class="wo-cnt"><b id="woCnt">'+(e.r?e.r:e.s)+'</b><span>'+(e.r?'ครั้ง':'วินาที')+'</span></div><p class="wo-cue">'+E[5]+'</p></div>'+
       '<div class="stack"><button class="btn pri" id="woNext">'+(e.r?'✓ ทำครบแล้ว':'⏭ ข้าม')+'</button><button class="btn ghost" id="woBack"'+(st.i?'':' disabled')+'>◀ ท่าก่อนหน้า</button><button class="btn ghost" id="woEnd">จบเซสชัน</button></div>'+
       (next?'<p class="pl-mute" style="text-align:center">ถัดไป: '+next.E[0]+'</p>':''), stop);
     // animate between the two poses
     const a=PO[E[1][0]], b=PO[E[1][1]], fig=$('#woFig'), t0=performance.now(), per=e.r?2200:4000;
-    const anim=now=>{ const f=(1-Math.cos(((now-t0)%per)/per*2*Math.PI))/2, p=a.map((v,i)=>v+(b[i]-v)*f); if(fig) fig.innerHTML=figPaths(p); st.raf=requestAnimationFrame(anim); }; st.raf=requestAnimationFrame(anim);
+    const isB=!!PB[E[1][0]], A=isB?PB[E[1][0]]:a, Bp=isB?PB[E[1][1]]:b, o6=E[6]||{}, ez=x=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,x))))/2;
+    // stretches ease in, hold still with a slow breath, then ease out; strength moves swing back and forth
+    const anim=now=>{ let f; if(isB&&e.s){ const u=((now-t0)%7000)/1000; f=u<2?ez(u/2):u<5.5?1-0.025*Math.sin((u-2)/3.5*Math.PI):1-ez((u-5.5)/1.5); } else f=(1-Math.cos(((now-t0)%per)/per*2*Math.PI))/2;
+      const p=A.map((v,i)=>v+(Bp[i]-v)*f); if(fig) fig.innerHTML=isB?bodyFig(p,o6.hl,o6.prop):figPaths(p); st.raf=requestAnimationFrame(anim); }; st.raf=requestAnimationFrame(anim);
     say(E[0]+(E[3]?(S.side?' ข้างซ้าย':' ข้างขวา'):'')+(e.r?' '+e.r+' ครั้ง':' '+e.s+' วินาที'));
     if(e.s){ let left=e.s; st.timer=setInterval(()=>{ left--; const c=$('#woCnt'); if(c) c.textContent=Math.max(0,left); if(left===3) say('สาม'); if(left<=0){ clearInterval(st.timer); st.done++; st.i++; restOr(); } },1000); }
     $('#woNext').onclick=()=>{ st.done++; st.i++; restOr(); };
@@ -4154,7 +4233,7 @@ function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFra
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.11.29.3', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.12.06.1', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
