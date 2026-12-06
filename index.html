@@ -903,6 +903,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   .mmap{display:flex;gap:2px} .mmap svg{width:34px!important;height:72px!important;background:none!important}
   .wo-mm small{max-width:96px;text-align:center;line-height:1.3}
   .wo-tips{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.6}
+  .sv-steps{margin:10px 0;padding-left:22px;font-size:14.5px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -4265,7 +4266,7 @@ function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFra
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.12.06.2', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.12.06.3', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -4394,8 +4395,10 @@ const K_STRAVA='pk_strava_v1', SV={busy:false}, SV_TYPES=/^(Ride|MountainBikeRid
 function svCfg(){ const c=window.PK_STRAVA; return c&&c.clientId&&c.worker?c:null; }
 function svTok(){ const t=store.get(K_STRAVA,null); return t&&t.rt?t:null; }
 function svConnect(){ const c=svCfg(); if(!c) return; const st=Math.random().toString(36).slice(2)+Date.now().toString(36);
-  try{ sessionStorage.setItem('pk_sv_state',st); localStorage.setItem('pk_sv_state',st); }catch(e){}
-  const redir=location.origin+location.pathname+'?strava=1', mob=/Android|iPhone|iPad/i.test(navigator.userAgent);
+  try{ sessionStorage.setItem('pk_sv_state',st); localStorage.setItem('pk_sv_state',st); localStorage.setItem('pk_sv_pend',String(Date.now())); }catch(e){}
+  // Android: Strava's mobile page hands over to the Strava app and comes back into Chrome/the app.
+  // iPhone: the Strava app would come back in Safari, which keeps separate storage from a home-screen app, so stay on the web page there.
+  const redir=location.origin+location.pathname+'?strava=1', mob=/Android/i.test(navigator.userAgent);
   location.href='https://www.strava.com/oauth/'+(mob?'mobile/':'')+'authorize?client_id='+encodeURIComponent(c.clientId)+'&redirect_uri='+encodeURIComponent(redir)+
     '&response_type=code&approval_prompt=auto&scope='+encodeURIComponent('read,activity:read_all')+'&state='+st; }
 async function svPost(path,body){ const c=svCfg(); const r=await fetch(c.worker.replace(/\/+$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -4403,13 +4406,35 @@ async function svPost(path,body){ const c=svCfg(); const r=await fetch(c.worker.
 async function svCallback(){ const q=new URLSearchParams(location.search); if(q.get('strava')!=='1') return; history.replaceState(null,'',location.pathname+location.hash);
   if(q.get('error')){ toast('ยกเลิกการเชื่อม Strava'); return; }
   let st=null; try{ st=sessionStorage.getItem('pk_sv_state')||localStorage.getItem('pk_sv_state'); localStorage.removeItem('pk_sv_state'); }catch(e){}
-  if(!q.get('code')||!st||q.get('state')!==st){ toast('เชื่อม Strava ไม่สำเร็จ — ลองกดเชื่อมใหม่',5000); return; }
+  if(!q.get('code')){ toast('เชื่อม Strava ไม่สำเร็จ — ลองกดเชื่อมใหม่',5000); return; }
   if(!/activity:read/.test(q.get('scope')||'')){ toast('ต้องติ๊กอนุญาตให้อ่านกิจกรรมด้วย จึงจะดึงกิจกรรมได้',6000); return; }
   if(!svCfg()) return;
-  try{ const j=await svPost('/token',{code:q.get('code')});
-    store.set(K_STRAVA,{at:j.access_token,rt:j.refresh_token,exp:j.expires_at,ath:j.athlete?{id:j.athlete.id,name:((j.athlete.firstname||'')+' '+(j.athlete.lastname||'')).trim()}:null,last:null});
-    toast('เชื่อม Strava แล้ว — กำลังดึงกิจกรรม…',4000); goPage('dev'); svSync(true); }
-  catch(e){ toast('เชื่อม Strava ไม่สำเร็จ: '+e.message,6000); } }
+  // came back in a different browser from the one that started (iPhone home-screen app → Safari): hand the code over
+  if(!st){ svHandoff(q.get('code')+'.'+(q.get('state')||'')); return; }
+  if(q.get('state')!==st){ toast('เชื่อม Strava ไม่สำเร็จ (รหัสยืนยันไม่ตรง) — ลองกดเชื่อมใหม่',5000); return; }
+  await svRedeem(q.get('code')); }
+function svSave(j){ store.set(K_STRAVA,{at:j.access_token,rt:j.refresh_token,exp:j.expires_at,ath:j.athlete?{id:j.athlete.id,name:((j.athlete.firstname||'')+' '+(j.athlete.lastname||'')).trim()}:null,last:null});
+  try{ localStorage.removeItem('pk_sv_pend'); localStorage.removeItem('pk_sv_state'); }catch(e){} }
+async function svRedeem(code){ try{ const j=await svPost('/token',{code}); svSave(j); closeModal(); toast('เชื่อม Strava แล้ว — กำลังดึงกิจกรรม…',4000); goPage('dev'); svRender(); svSync(true); return true; }
+  catch(e){ toast('เชื่อม Strava ไม่สำเร็จ: '+e.message+' — รหัสใช้ได้ครั้งเดียวและหมดอายุเร็ว ลองกดเชื่อมใหม่',7000); return false; } }
+// the Strava approval finished outside the app: show a one-time code to paste back into the app (or finish here)
+function svHandoff(hc){ openModal('<h3>อีกขั้นเดียว — นำรหัสกลับไปที่แอป</h3><div class="sub">Strava อนุญาตแล้ว แต่หน้านี้เปิดอยู่นอกแอปปั่นไกล (เช่นใน Safari) ซึ่งเก็บข้อมูลแยกจากแอปบนหน้าจอโฮม</div>'+
+    '<ol class="sv-steps"><li>กด <b>คัดลอกรหัส</b></li><li>กลับไปเปิด <b>แอปปั่นไกล</b> จากไอคอนบนหน้าจอโฮม</li><li>ไปที่หน้า <b>อุปกรณ์</b> → Strava → กด <b>วางรหัสเชื่อม Strava</b></li></ol>'+
+    '<input class="txt" id="svHc" readonly value="'+esc(hc)+'" style="font-family:monospace;font-size:13px">'+
+    '<div class="stack"><button class="btn pri" id="svCopy">📋 คัดลอกรหัส</button><button class="btn ghost" id="svHere">ใช้ปั่นไกลในเบราว์เซอร์นี้แทน (เชื่อมที่นี่)</button></div>'+
+    '<div class="sub" style="margin-top:8px">รหัสใช้ได้ครั้งเดียว ควรวางภายในไม่กี่นาที</div>');
+  $('#svCopy').onclick=async()=>{ const i=$('#svHc'); try{ await navigator.clipboard.writeText(hc); }catch(e){ i.select(); try{ document.execCommand('copy'); }catch(_){} } toast('คัดลอกแล้ว — กลับไปที่แอปปั่นไกล แล้วกดวางรหัส',5000); };
+  $('#svHere').onclick=()=>svRedeem(hc.split('.')[0]); }
+// paste the handed-over code inside the app; the state part must match the connect this app started (when it still knows it)
+async function svPaste(){ let v='';
+  try{ if(navigator.clipboard&&navigator.clipboard.readText) v=(await navigator.clipboard.readText()||'').trim(); }catch(e){}
+  const go=async str=>{ const m=/^([0-9a-z]{16,80})(?:\.([a-z0-9]+))?$/i.exec(str.trim()); if(!m){ toast('รูปแบบรหัสไม่ถูกต้อง — คัดลอกจากหน้า Strava อีกครั้ง',5000); return false; }
+    let st=null; try{ st=localStorage.getItem('pk_sv_state'); }catch(e){} if(st&&m[2]&&m[2]!==st){ toast('รหัสนี้มาจากการเชื่อมครั้งก่อน — กดเชื่อมใหม่อีกครั้ง',6000); return false; }
+    return svRedeem(m[1]); };
+  if(v&&await go(v)) return;
+  openModal('<h3>วางรหัสเชื่อม Strava</h3><div class="sub">วางรหัสที่คัดลอกมาจากหน้า Strava ใน Safari</div><input class="txt" id="svIn" placeholder="วางรหัสที่นี่" autocomplete="off" autocapitalize="off" style="font-family:monospace">'+
+    '<div class="stack"><button class="btn pri" id="svInOk">เชื่อม</button><button class="btn ghost" id="svInX">ยกเลิก</button></div>');
+  $('#svInX').onclick=closeModal; $('#svInOk').onclick=()=>go($('#svIn').value); }
 async function svAccess(){ let t=svTok(); if(!t) return null;
   if(!t.exp||Date.now()/1000>t.exp-300){ const j=await svPost('/token',{refresh_token:t.rt}); t.at=j.access_token; t.rt=j.refresh_token||t.rt; t.exp=j.expires_at; store.set(K_STRAVA,t); }
   return t.at; }
@@ -4437,11 +4462,15 @@ async function svSync(loud){ if(SV.busy||!svCfg()||!svTok()) return; if(navigato
 async function svDisconnect(){ const t=svTok(); if(t){ try{ await svPost('/deauthorize',{access_token:await svAccess()}); }catch(e){} } store.del?store.del(K_STRAVA):localStorage.removeItem(K_STRAVA); svRender(); toast('เลิกเชื่อม Strava แล้ว'); }
 function svRender(){ const box=$('#svBox'); if(!box) return; const c=svCfg(), t=svTok();
   if(!c){ box.innerHTML='<div class="sub" style="margin:0">ยังไม่ได้เปิดใช้ ผู้ดูแลแอปต้องลงทะเบียน Strava API ก่อน</div>'; return; }
-  if(!t){ box.innerHTML='<p class="sub" style="margin:0 0 10px">ไมล์ส่วนใหญ่ส่งกิจกรรมขึ้น Strava ได้อยู่แล้ว เชื่อมครั้งเดียว ปั่นไกลจะดึงกิจกรรมปั่นใหม่มาเก็บให้เอง</p><button class="btn sv-btn" id="svGo">เชื่อมต่อกับ Strava</button>';
-    $('#svGo').onclick=svConnect; return; }
+  if(!t){ box.innerHTML='<p class="sub" style="margin:0 0 10px">ไมล์ส่วนใหญ่ส่งกิจกรรมขึ้น Strava ได้อยู่แล้ว เชื่อมครั้งเดียว ปั่นไกลจะดึงกิจกรรมปั่นใหม่มาเก็บให้เอง</p><button class="btn sv-btn" id="svGo">เชื่อมต่อกับ Strava</button>'+
+      (svPending()||/iPhone|iPad|iPod/i.test(navigator.userAgent)?'<button class="linkbtn" id="svPaste" style="display:block;margin-top:6px">📋 วางรหัสเชื่อม Strava (ถ้าอนุญาตเสร็จใน Safari)</button>':'');
+    $('#svGo').onclick=svConnect; const pb=$('#svPaste'); if(pb) pb.onclick=svPaste; return; }
   box.innerHTML='<div class="sv-on"><b>เชื่อมแล้ว'+(t.ath&&t.ath.name?' · '+esc(t.ath.name):'')+'</b><small>'+(SV.busy?'กำลังดึงกิจกรรม…':t.checked?'ตรวจล่าสุด '+new Date(t.checked).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'ยังไม่ได้ดึง')+'</small></div>'+
     '<div class="two" style="margin-top:10px"><button class="btn pri" id="svSync"'+(SV.busy?' disabled':'')+'>ดึงตอนนี้</button><button class="btn" id="svOff">เลิกเชื่อม</button></div><div class="sub" style="margin:8px 0 0">Powered by Strava</div>';
   $('#svSync').onclick=()=>svSync(true); $('#svOff').onclick=svDisconnect; }
+function svPending(){ let t=0; try{ t=+localStorage.getItem('pk_sv_pend')||0; }catch(e){} return t&&Date.now()-t<30*60e3; }
+// back in the home-screen app after approving in Safari: remind where to paste the code
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&svCfg()&&!svTok()&&svPending()&&!SV.hinted){ SV.hinted=true; svRender(); toast('ถ้าอนุญาต Strava เสร็จใน Safari แล้ว: คัดลอกรหัสที่นั่น แล้วกด "วางรหัสเชื่อม Strava" ที่หน้า อุปกรณ์',7000); } });
 function svAuto(){ const t=svTok(); if(svCfg()&&t&&(!t.checked||Date.now()-t.checked>30*60e3)) svSync(false); }
 /* =================== camera dashboard (แดชบอร์ดกล้อง) =================== */
 // Full-screen ride dashboard drawn on a canvas: optional live camera behind, gauges on top.
