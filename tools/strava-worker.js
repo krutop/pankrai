@@ -10,7 +10,7 @@
 // (the two keep separate storage). They need a KV namespace bound as RELAY; nothing else is stored here. Set these in the worker's settings (Variables and Secrets):
 //   STRAVA_CLIENT_ID      your Strava API application's Client ID
 //   STRAVA_CLIENT_SECRET  its Client Secret (add it as a Secret, never in code)
-//   ALLOWED_ORIGINS       https://krutop.github.io   (comma-separated if more than one)
+//   ALLOWED_ORIGINS       https://krutop.github.io,https://pankrai.netlify.app
 const API_PATHS = [/^athlete$/, /^athlete\/activities$/, /^activities\/\d+\/streams$/];
 export default {
   async fetch(req, env) {
