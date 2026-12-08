@@ -4299,7 +4299,7 @@ function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFra
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.12.06.7', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.12.08.1', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -4427,11 +4427,15 @@ async function bcShared(){ if(!/[?&]share=1\b/.test(location.search)) return; hi
 const K_STRAVA='pk_strava_v1', SV={busy:false}, SV_TYPES=/^(Ride|MountainBikeRide|GravelRide|EBikeRide|EMountainBikeRide)$/;
 function svCfg(){ const c=window.PK_STRAVA; return c&&c.clientId&&c.worker?c:null; }
 function svTok(){ const t=store.get(K_STRAVA,null); return t&&t.rt?t:null; }
-function svConnect(){ const c=svCfg(); if(!c) return; const st=Math.random().toString(36).slice(2)+Date.now().toString(36);
+// Strava accepts one callback site (krutop.github.io). The Netlify copy marks its state with "nf", lets the GitHub page
+// hand the approval to the worker relay, and is sent back to collect it.
+const SV_HOME='https://krutop.github.io/pankrai/', SV_AWAY={nf:'https://pankrai.netlify.app/'};
+function svConnect(){ const c=svCfg(); if(!c) return; const home=location.hostname==='krutop.github.io';
+  const st=(home?'':'nf')+Math.random().toString(36).slice(2)+Date.now().toString(36);
   try{ sessionStorage.setItem('pk_sv_state',st); localStorage.setItem('pk_sv_state',st); localStorage.setItem('pk_sv_pend',String(Date.now())); }catch(e){}
   // Android: Strava's mobile page hands over to the Strava app and comes back into Chrome/the app.
   // iPhone: the Strava app would come back in Safari, which keeps separate storage from a home-screen app, so stay on the web page there.
-  const redir=location.origin+location.pathname+'?strava=1', mob=/Android/i.test(navigator.userAgent);
+  const redir=(home?location.origin+location.pathname:SV_HOME)+'?strava=1', mob=/Android/i.test(navigator.userAgent);
   location.href='https://www.strava.com/oauth/'+(mob?'mobile/':'')+'authorize?client_id='+encodeURIComponent(c.clientId)+'&redirect_uri='+encodeURIComponent(redir)+
     '&response_type=code&approval_prompt=auto&scope='+encodeURIComponent('read,activity:read_all')+'&state='+st; }
 async function svPost(path,body){ const c=svCfg(); const r=await fetch(c.worker.replace(/\/+$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -4446,6 +4450,7 @@ async function svCallback(){ const q=new URLSearchParams(location.search); if(q.
   if(!st){ const sst=q.get('state')||'';
     // let the worker finish the exchange and hold the tokens briefly; the home-screen app collects them on its own
     try{ await svPost('/relay',{code:q.get('code'),state:sst});
+      const back=SV_AWAY[sst.slice(0,2)]; if(back&&/^[a-z0-9]+$/.test(sst)){ location.replace(back); return; }
       openModal('<h3>✅ อนุญาต Strava เรียบร้อย</h3><div class="sub">กลับไปเปิด <b>แอปปั่นไกล</b> จากไอคอนบนหน้าจอโฮม แอปจะเชื่อม Strava ให้เองภายในไม่กี่วินาที (ภายใน 10 นาที)</div><div class="stack"><button class="btn pri" id="svRelOk">เข้าใจแล้ว</button></div>');
       $('#svRelOk').onclick=closeModal; return; }
     catch(e){ if(!/relay not configured|HTTP 404|Failed to fetch|NetworkError|Load failed/i.test(e.message)){ toast('เชื่อม Strava ไม่สำเร็จ: '+e.message+' — ลองกดเชื่อมใหม่',7000); return; } }
