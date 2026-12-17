@@ -937,6 +937,24 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   .rd-sp-h{color:var(--muted);font-size:12px} .rd-sp-r span{font-variant-numeric:tabular-nums}
   .rd-sp-b{position:relative;height:20px} .rd-sp-b i{position:absolute;left:0;top:2px;bottom:2px;border-radius:4px;background:#bae6fd} .rd-sp-b b{position:relative;padding-left:6px;font-weight:600;line-height:20px}
   .rd-sp-r.best .rd-sp-b i{background:#fdba74}
+  /* ---------- Bike Fit ---------- */
+  .bf-how{background:var(--soft);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13.5px}
+  .bf-how summary{font-weight:600;color:var(--pri);cursor:pointer}
+  .bf-how ol,.bf-ol{margin:6px 0 0;padding-left:20px;line-height:1.6;font-size:13.5px}
+  .bf-svg{width:100%;max-width:320px;display:block;margin:4px auto 6px}
+  .bf-res{background:var(--pri-soft);border-radius:14px;padding:12px}
+  .bf-big{font-size:15px;color:var(--pri2)} .bf-big b{font-size:34px;font-weight:800}
+  .bf-big small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:2px}
+  .bf-row{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid rgba(20,112,95,.15);padding:8px 0 0;margin-top:8px;font-size:13.5px}
+  .bf-row b{white-space:nowrap;font-size:16px} .bf-test span{line-height:1.5}
+  .bf-warn{background:#fef3c7;color:#713f12;border-radius:12px;padding:8px 10px;font-size:13px;margin-top:8px}
+  .bf-h{margin:16px 0 6px;font-size:15.5px} .bf-h small{color:var(--muted);font-weight:500;font-size:12.5px}
+  .bf-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .bf-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:13.5px}
+  .bf-chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .bf-pain{background:var(--soft);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:13.5px}
+  .bf-cols{display:flex;gap:10px;margin-top:4px} .bf-cols>div{flex:1;min-width:0}
+  .bf-cols small{color:var(--muted);font-weight:600} .bf-cols ul{margin:2px 0 0;padding-left:18px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -1114,6 +1132,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
     <div class="hcard">
       <h4>🚲 จักรยานของฉัน <small>ระยะทางและรอบดูแล</small></h4>
       <div id="bikeBox"></div>
+      <button class="mitem bc-guide" data-m="fit"><span class="mic">📐</span><span class="mt"><b>ปรับรถให้พอดีตัว</b><small>คำนวณความสูงเบาะจากความยาวเป้า</small></span></button>
     </div>
     <div class="hcard">
       <h4>ไมล์จักรยาน / นาฬิกา</h4>
@@ -1144,6 +1163,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
       <button class="mitem" data-m="stats"><span class="mic">📊</span><span class="mt"><b>สถิติและสถิติส่วนตัว</b><small>ระยะทางรายสัปดาห์ รายเดือน สถิติดีที่สุด</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="mitem" data-m="load"><span class="mic">📈</span><span class="mt"><b>โหลดการฝึกและความพร้อม</b><small>หนักเบา ฟิต/ล้า แผนปั่นวันนี้</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="mitem" data-m="heart"><span class="mic">❤</span><span class="mt"><b>ข้อมูลหัวใจ</b><small>อายุ ชีพจรสูงสุด โซนชีพจร</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="mitem" data-m="fit"><span class="mic">📐</span><span class="mt"><b>ปรับรถให้พอดีตัว (Bike Fit)</b><small>ความสูงเบาะ ไซซ์เฟรม ปวดตรงไหนเช็กอะไร</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="mitem" data-m="rtheme"><span class="mic">📱</span><span class="mt"><b>หน้าจอระหว่างปั่น</b><small>ธีมและค่าที่แสดง</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="mitem" data-m="goal" id="meGoal"><span class="mic">🎯</span><span class="mt"><b>เป้าหมายรายเดือน</b></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="mitem" data-m="mymap"><span class="mic">🗺</span><span class="mt"><b>แผนที่การปั่นของฉัน</b><small>ทุกเส้นทางที่เคยปั่นบนแผนที่เดียว</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -3575,6 +3595,64 @@ function openHeartSettings(after){
   $('#hsX').onclick=closeModal;
   $('#hsOk').onclick=()=>{ const a=+$('#hsAge').value, m=+$('#hsMax').value; settings.age=a>=10&&a<=99?a:''; settings.hrMax=m>=120&&m<=230?m:''; saveSettings(); closeModal(); toast('บันทึกข้อมูลหัวใจแล้ว'); if(after) after(); }; }
 
+/* ---------- Bike Fit: ความสูงเบาะ ไซซ์เฟรม และตัวเช็กอาการ ---------- */
+// สูตรเริ่มต้นที่ใช้กันทั่วไป: LeMond (เป้า × 0.883 วัดจากกลางกะโหลกถึงบนเบาะ), Hamley & Thomas 109% (เป้า × 1.09 วัดจากแกนบันไดตอนอยู่ล่างสุดถึงบนเบาะ),
+// ไซซ์เฟรมเสือหมอบโดยประมาณ (เป้า × 0.665). ทั้งหมดเป็นจุดเริ่มต้น ต้องปรับตามความรู้สึกจริงทีละน้อย
+const BF={
+  calc(inseam){ if(!(inseam>=55&&inseam<=110)) return null;
+    return {bb:inseam*0.883, pedal:inseam*1.09, road:inseam*0.665}; },
+  ratioWarn(inseam,height){ if(!(height>=120&&height<=220)||!inseam) return ''; const r=inseam/height;
+    return (r<0.40||r>0.52)?'ความยาวเป้ากับส่วนสูงดูไม่สัมพันธ์กัน (ปกติเป้ายาวราว 43–49% ของส่วนสูง) ลองวัดเป้าใหม่อีกครั้ง':''; },
+  pains:[
+    ['kneeF','🦵','เข่าด้านหน้า',['เบาะอาจต่ำเกินไป','เบาะอาจเลื่อนไปข้างหน้ามากไป','ใช้เกียร์หนัก รอบขาต่ำนานเกินไป'],['ยกเบาะขึ้นทีละไม่เกิน 5 มม.','เช็กตำแหน่งเบาะหน้า-หลังด้วยลูกดิ่ง (หัวข้อด้านบน)','ลองเกียร์เบาลง ให้รอบขาเร็วขึ้น']],
+    ['kneeB','🦵','ข้อพับ / เข่าด้านหลัง',['เบาะอาจสูงเกินไป','เบาะอาจถอยหลังมากไป'],['ลดเบาะลงทีละไม่เกิน 5 มม.','ทดสอบด้วยส้นเท้า: ขาเกือบตึงเมื่อบันไดอยู่ล่างสุด']],
+    ['back','🔙','หลังล่าง',['ระยะเอื้อมแฮนด์ไกลหรือต่ำเกินไป','เบาะสูงเกินไป ทำให้สะโพกโยก','กล้ามเนื้อแกนกลางยังไม่แข็งแรง'],['ลองสเต็มสั้นลง หรือยกแฮนด์ขึ้น','ดูว่าสะโพกโยกซ้ายขวาไหมเวลาปั่น','ยืดเหยียดหลังปั่น และฝึกแกนกลางลำตัว']],
+    ['neck','🧣','คอ / บ่า',['แฮนด์ไกลหรือต่ำเกินไป ต้องเงยหน้ามาก','เกร็งไหล่ ล็อกศอกตรง'],['ยกแฮนด์ขึ้น หรือสเต็มสั้นลง','งอศอกเล็กน้อย ปล่อยไหล่ให้ผ่อน']],
+    ['hand','✋','มือชา',['น้ำหนักลงที่มือมากไป','จมูกเบาะก้มลงจนตัวไถลไปข้างหน้า','จับแฮนด์ท่าเดียวนาน ๆ'],['ปรับเบาะให้ระนาบก่อน','เปลี่ยนท่าจับแฮนด์บ่อย ๆ','ใช้ถุงมือหรือผ้าพันแฮนด์ที่มีเจล']],
+    ['foot','🦶','เท้าชา / แสบฝ่าเท้า',['รองเท้าคับหรือรัดแน่นเกินไป','ตำแหน่งคลีทไม่เหมาะ'],['คลายสายรัดรองเท้า','ให้ร้านช่วยเช็กตำแหน่งคลีท']],
+    ['seat','🪑','เจ็บก้น / เป้า',['มุมเบาะไม่เหมาะ','เบาะสูงเกินไป ทำให้ก้นโยก','เบาะไม่เข้ากับสรีระ'],['เริ่มจากเบาะระนาบ แล้วปรับมุมทีละน้อย','เช็กความสูงเบาะ','ใส่กางเกงปั่นที่มีเป้ารอง']]
+  ]
+};
+function bfDiagram(c){ const h=c?c.bb.toFixed(1)+' ซม.':'?';
+  return '<svg class="bf-svg" viewBox="0 24 300 146" aria-label="ภาพจักรยานแสดงความสูงเบาะ">'+
+    '<g fill="none" stroke="#17211e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+
+    '<circle cx="62" cy="128" r="36"/><circle cx="238" cy="128" r="36"/>'+
+    '<path d="M62 128 L128 128 L112 52 M128 128 L208 62 L112 62 M208 62 L238 128 M62 128 L112 62"/>'+
+    '<path d="M204 48 L210 62 M196 46 L222 44 Q232 44 230 54"/></g>'+
+    '<path d="M96 46 L130 46 Q134 50 128 52 L98 52 Z" fill="#14705f"/>'+
+    '<circle cx="128" cy="128" r="6" fill="#e5484d"/>'+
+    '<g stroke="#e5484d" stroke-width="2" stroke-dasharray="4 3"><path d="M128 128 L112 50"/></g>'+
+    '<text x="92" y="44" text-anchor="end" font-size="14" font-weight="700" fill="#e5484d">'+esc(h)+'</text>'+
+    '<text x="137" y="146" font-size="10.5" fill="#6a7571">กลางกะโหลก</text></svg>'; }
+function openBikeFit(){ const f=settings.fit||{};
+  const painChips=BF.pains.map(p=>'<button class="bf-chip" data-pain="'+p[0]+'">'+p[1]+' '+esc(p[2])+'</button>').join('');
+  openModal('<h3>📐 ปรับรถให้พอดีตัว</h3><div class="sub">ใส่ความยาวเป้า แอปคำนวณความสูงเบาะเริ่มต้นและไซซ์เฟรมโดยประมาณให้ ค่าที่ได้เป็นจุดเริ่มต้นเท่านั้น ต้องลองปั่นแล้วปรับตามความรู้สึกจริง</div>'+
+    '<details class="bf-how"><summary>วิธีวัดความยาวเป้า</summary><ol><li>ถอดรองเท้า ยืนชิดผนัง เท้าห่างกันประมาณ 15–20 ซม.</li><li>เอาหนังสือแข็งสอดระหว่างขา ดันขึ้นให้แนบเป้าพอดี (เหมือนนั่งเบาะ)</li><li>วัดจากพื้นถึงสันบนของหนังสือ วัด 2–3 ครั้งแล้วใช้ค่าเฉลี่ย</li></ol></details>'+
+    '<div class="two"><div class="field"><label>ความยาวเป้า (ซม.)</label><input class="txt" id="bfIn" type="number" inputmode="decimal" step="0.5" min="55" max="110" value="'+(f.inseam||'')+'" placeholder="เช่น 80"></div>'+
+    '<div class="field"><label>ส่วนสูง (ถ้าใส่)</label><input class="txt" id="bfH" type="number" inputmode="decimal" min="120" max="220" value="'+(f.height||'')+'" placeholder="เช่น 170"></div></div>'+
+    '<div id="bfOut"></div>'+
+    '<h4 class="bf-h">ปรับเบาะหน้า-หลัง (วิธีลูกดิ่ง)</h4><ol class="bf-ol"><li>ขึ้นนั่งบนรถที่ตั้งบนเทรนเนอร์หรือพิงผนัง ให้รถได้ระดับ</li><li>หมุนขาจานให้อยู่แนวนอน (ตำแหน่ง 3 นาฬิกา)</li><li>ห้อยเชือกถ่วงน้ำหนักจากใต้ลูกสะบ้าเข่าข้างหน้า</li><li>เชือกควรตกผ่านแกนบันไดพอดี ถ้าตกหน้าแกน ให้เลื่อนเบาะถอยหลัง ถ้าตกหลังแกน ให้เลื่อนเบาะไปหน้า</li></ol>'+
+    '<h4 class="bf-h">มุมเบาะ</h4><div class="note" style="margin-top:0">เริ่มจากวางเบาะให้ระนาบ (ใช้ระดับน้ำหรือแอประดับน้ำในมือถือวางบนเบาะ) ถ้าเจ็บเป้า ค่อยก้มจมูกเบาะลงทีละนิด ถ้าก้มมากไปตัวจะไถลไปข้างหน้าและมือรับน้ำหนักมากขึ้น</div>'+
+    '<h4 class="bf-h">ปวดตรงไหน? <small>แตะเพื่อดูจุดที่ควรเช็ก</small></h4><div class="bf-chips" id="bfPain">'+painChips+'</div><div id="bfPainOut"></div>'+
+    '<div class="note">💡 ปรับทีละอย่าง ครั้งละไม่เกิน 5 มม. แล้วลองปั่น 2–3 ครั้งก่อนปรับต่อ ทำเครื่องหมายตำแหน่งเดิมไว้ด้วยเทปก่อนปรับ<br>⚕️ ถ้าปวดต่อเนื่องหรือปวดแม้ไม่ได้ปั่น ควรพบแพทย์ และอาจให้ร้านที่ทำ Bike Fit ช่วยวัด</div>'+
+    '<div class="stack" style="margin-top:12px"><button class="btn pri" id="bfSave">บันทึกค่าของฉัน</button><button class="btn ghost" id="bfX">ปิด</button></div>');
+  const upd=()=>{ const i=+$('#bfIn').value, h=+$('#bfH').value, c=BF.calc(i), w=BF.ratioWarn(i,h);
+    $('#bfOut').innerHTML=bfDiagram(c)+(c?
+      '<div class="bf-res"><div class="bf-big"><b>'+c.bb.toFixed(1)+'</b> ซม.<small>ความสูงเบาะ: วัดจากกลางกะโหลก (แกนขาจาน) ไปตามท่อนั่ง ถึงบนสุดของเบาะ</small></div>'+
+      '<div class="bf-row"><span>วิธี 109% (วัดจากแกนบันไดตอนอยู่ล่างสุด ถึงบนเบาะ)</span><b>'+c.pedal.toFixed(1)+' ซม.</b></div>'+
+      '<div class="bf-row"><span>ไซซ์เฟรมเสือหมอบโดยประมาณ</span><b>'+Math.round(c.road)+' ซม.</b></div>'+
+      '<div class="note" style="margin-top:6px">ไซซ์เฟรมแต่ละยี่ห้อวัดต่างกัน ก่อนซื้อให้ดูตาราง Stack/Reach ของยี่ห้อนั้น หรือลองนั่งจริง</div>'+
+      '<div class="bf-row bf-test"><span>🦶 ทดสอบด้วยส้นเท้า: วางส้นเท้าบนบันไดแล้วหมุนถอยหลัง ตอนบันไดอยู่ล่างสุด ขาควรตึงพอดีโดยสะโพกไม่โยก</span></div></div>'
+      :'<div class="note">ใส่ความยาวเป้า 55–110 ซม. เพื่อดูผล</div>')+(w?'<div class="bf-warn">⚠️ '+esc(w)+'</div>':''); };
+  $('#bfIn').oninput=upd; $('#bfH').oninput=upd; upd();
+  $('#bfPain').onclick=e=>{ const b=e.target.closest('[data-pain]'); if(!b) return; const p=BF.pains.find(x=>x[0]===b.dataset.pain); if(!p) return;
+    $$('#bfPain .bf-chip').forEach(x=>x.classList.toggle('on',x===b));
+    $('#bfPainOut').innerHTML='<div class="bf-pain"><b>'+p[1]+' '+esc(p[2])+'</b><div class="bf-cols"><div><small>สาเหตุที่พบบ่อย</small><ul>'+p[3].map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></div><div><small>ลองทำ</small><ul>'+p[4].map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></div></div></div>'; };
+  $('#bfX').onclick=closeModal;
+  $('#bfSave').onclick=()=>{ const i=+$('#bfIn').value, h=+$('#bfH').value; if(!BF.calc(i)){ toast('ใส่ความยาวเป้า 55–110 ซม. ก่อน'); return; }
+    settings.fit={inseam:i,height:(h>=120&&h<=220)?h:'',t:Date.now()}; saveSettings(); toast('บันทึกแล้ว ความสูงเบาะเริ่มต้น '+BF.calc(i).bb.toFixed(1)+' ซม.'); };
+}
+
 /* ---------- logs ---------- */
 function hrLog(){ const v=store.get(K_HRLOG,[]); return Array.isArray(v)?v.sort((a,b)=>b.t-a.t):[]; }
 function hrLogAdd(e){ const l=hrLog(); l.unshift(e); store.set(K_HRLOG,l.slice(0,400)); }
@@ -4299,7 +4377,7 @@ function rideGaugeStart(){ if(!RG.raf&&$('#ruGauge')) RG.raf=requestAnimationFra
 /* =================== app updates (แจ้งอัปเดต) =================== */
 // The Android app and installed copies can keep an old page open for days, so the app asks the server for
 // version.json and offers a one-tap update that clears the saved copy and reloads.
-const APP_VERSION='2026.12.08.1', UPD={remote:null,last:0,hide:null};
+const APP_VERSION='2026.12.17.1', UPD={remote:null,last:0,hide:null};
 function verCmp(a,b){ const x=String(a).split(/[.\-]/).map(Number), y=String(b).split(/[.\-]/).map(Number); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; }
 async function updCheck(loud){ if(!loud&&Date.now()-UPD.last<10*60e3) return; UPD.last=Date.now();
   try{ const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json();
@@ -5803,7 +5881,7 @@ $('#pages').addEventListener('click',e=>{ const g=e.target.closest('[data-go]');
   if(m){ const k=m.dataset.m;
     if(k==='acct') openAccount(); else if(k==='profile'){ if(!settings.name) onboarding(); else openSettings(); }
     else if(k==='settings') openSettings(); else if(k==='stats'){ ST.sel=null; openStats(); }
-    else if(k==='load') loadOpen(); else if(k==='heart') openHeartSettings(); else if(k==='rtheme') openRideTheme();
+    else if(k==='load') loadOpen(); else if(k==='heart') openHeartSettings(); else if(k==='fit') openBikeFit(); else if(k==='rtheme') openRideTheme();
     else if(k==='goal') openGoal('month'); else if(k==='mymap') openMyMap(period);
     else if(k==='donate') $('#pillDonate').click();
     else if(k==='privacy') window.open('privacy.html','_blank','noopener');
@@ -6068,7 +6146,7 @@ function onboarding(then){
 
 /* =================== account (Google / email) + cloud copy of rides & settings =================== */
 // Each user's own data lives at users/<uid>/ and only that signed-in account can read or write it (see database.rules.json).
-const SYNC_KEYS=['name','photo','avatar','gender','weight','wheel','sensorSpeed','autoPause','wakeLock','share','prec','phone','showOnImage','voice','voiceKm','autoEndH','goalWeek','goalMonth','navView','vidRatio','vidLen','vidLbl','vidTer','vidInfo'];
+const SYNC_KEYS=['name','photo','avatar','gender','weight','wheel','sensorSpeed','autoPause','wakeLock','share','prec','phone','showOnImage','voice','voiceKm','autoEndH','goalWeek','goalMonth','navView','vidRatio','vidLen','vidLbl','vidTer','vidInfo','fit'];
 const K_SYNC='pk_sync_v1';
 let syncSt=store.get(K_SYNC,{})||{}, syncBusy=null, profT=null;
 const fbAuth=()=>window.firebase&&firebase.auth?firebase.auth():null;
